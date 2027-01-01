@@ -207,7 +207,7 @@ dialog label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var
         <label>Période<select id="qPer"></select></label>
         <label>Date<input type="date" id="qDate"></label>
         <label>Domaine<select id="qDom"></select></label>
-        <div class="champ big"><span class="tete"><label for="qComp" style="display:inline">Compétence</label><button class="lien" id="qNew" type="button" title="Ajouter une compétence qui n'est pas dans la liste">＋ Nouvelle compétence</button><button class="lien" id="qMod" type="button" style="margin-left:10px" title="Changer le texte de la compétence choisie dans la liste">✎ Modifier</button></span>
+        <div class="champ big"><span class="tete"><label for="qComp" style="display:inline">Compétence</label><button class="lien" id="qNew" type="button" title="Ajouter une compétence qui n'est pas dans la liste">＋ Nouvelle compétence</button><button class="lien" id="qMod" type="button" style="margin-left:10px" title="Changer le texte de la compétence choisie dans la liste">✎ Modifier le texte</button></span>
           <span class="duo"><input type="search" id="qQ" aria-label="Chercher une compétence" placeholder="Chercher : verbe, addition…" autocomplete="off"><select id="qComp"></select></span>
           <span class="err" id="qErr" role="alert"></span></div>
         <label>Élève<select id="qEl"></select></label>
@@ -239,7 +239,7 @@ dialog label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var
     <div class="card" id="mAddBox" hidden>
       <div class="ligne">
         <label>Domaine<select id="aDom"></select></label>
-        <div class="champ big"><span class="tete"><label for="aComp" style="display:inline">Compétence à ajouter au tableau</label><button class="lien" id="aNew" type="button" title="Ajouter une compétence qui n'est pas dans la liste">＋ Nouvelle compétence</button><button class="lien" id="aMod" type="button" style="margin-left:10px" title="Changer le texte de la compétence choisie dans la liste">✎ Modifier</button></span>
+        <div class="champ big"><span class="tete"><label for="aComp" style="display:inline">Compétence à ajouter au tableau</label><button class="lien" id="aNew" type="button" title="Ajouter une compétence qui n'est pas dans la liste">＋ Nouvelle compétence</button><button class="lien" id="aMod" type="button" style="margin-left:10px" title="Changer le texte de la compétence choisie dans la liste">✎ Modifier le texte</button></span>
           <span class="duo"><input type="search" id="aQ" aria-label="Chercher une compétence" placeholder="Chercher : verbe, addition…" autocomplete="off"><select id="aComp"></select></span>
           <span class="err" id="aErr" role="alert"></span></div>
         <button class="btn pri" id="aOk">Ajouter au tableau</button>
@@ -304,6 +304,16 @@ dialog label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var
         <textarea id="elAdd" rows="3" style="width:100%" placeholder="Collez ou tapez les noms, un par ligne (ex. DUPONT Léa)"></textarea>
         <button class="btn pri" id="elBtn" style="margin-top:6px">Ajouter ces élèves</button>
         <div class="liste" id="elList"></div>
+      </div>
+
+      <div class="card" id="cartComp" style="grid-column:1/-1">
+        <h2>Modifier les compétences</h2>
+        <p class="hint" style="margin:0 0 8px">Changez directement le texte d'une compétence (par exemple garder seulement « Raconter »). Les évaluations déjà saisies suivent. ↺ remet le texte officiel.</p>
+        <div class="ligne">
+          <label>Domaine<select id="kDom"></select></label>
+          <label class="big">Chercher<input type="search" id="kQ" placeholder="un mot de la compétence…" autocomplete="off"></label>
+        </div>
+        <div class="liste" id="kList" style="max-height:340px"></div>
       </div>
 
       <div class="card">
@@ -557,6 +567,18 @@ function nouvelleComp(dest,dom){
 $('#qNew').onclick=()=>nouvelleComp('q',$('#qDom').value);
 /* modifier le texte d'une compétence (officielle ou personnelle) */
 let MOD=null;
+function renommer(x,c){ // change le texte d'une compétence partout ; renvoie sa nouvelle clé, ou rien si refusé
+  const officiel=x.o?x.o.split('¦')[2]:'';
+  if(!c||c===x.c)return null;
+  if(CAT.some(y=>y.d===x.d&&y.s===x.s&&y.c===c)){alert('Une compétence porte déjà ce texte dans ce sous-domaine.');return null}
+  D.renoms=D.renoms||{};
+  if(x.o){if(c===officiel)delete D.renoms[x.o];else D.renoms[x.o]=c}
+  for(const p of D.perso)if(p.d===x.d&&p.s===x.s&&p.c===x.c)p.c=c;
+  for(const e of D.evals)if(e.d===x.d&&e.s===x.s&&e.c===x.c)e.c=c;
+  const k=x.d+'¦'+x.s+'¦'+c;
+  if(typeof M!=='undefined'&&M.extra)M.extra=M.extra.map(y=>y===x.k?k:y);
+  save();catalogue();return k;
+}
 function modifierComp(dest){
   const sel=$('#'+dest+'Comp'),x=CAT.find(c=>c.k===sel.value);
   if(!x){sel.focus();return alert('Choisissez d\'abord dans la liste la compétence à modifier.')}
@@ -568,15 +590,7 @@ $('#qMod').onclick=()=>modifierComp('q');$('#aMod').onclick=()=>modifierComp('a'
 $('#dMod').addEventListener('close',()=>{
   const r=$('#dMod').returnValue;if(!MOD||(r!=='ok'&&r!=='officiel'))return;
   const {x,dest}=MOD,officiel=x.o?x.o.split('¦')[2]:'',c=r==='officiel'?officiel:$('#mTxt').value.trim();
-  if(!c||c===x.c)return;
-  if(CAT.some(y=>y.d===x.d&&y.s===x.s&&y.c===c))return alert('Une compétence porte déjà ce texte dans ce sous-domaine.');
-  D.renoms=D.renoms||{};
-  if(x.o){if(c===officiel)delete D.renoms[x.o];else D.renoms[x.o]=c}
-  for(const p of D.perso)if(p.d===x.d&&p.s===x.s&&p.c===x.c)p.c=c;
-  for(const e of D.evals)if(e.d===x.d&&e.s===x.s&&e.c===x.c)e.c=c;
-  const k=x.d+'¦'+x.s+'¦'+c;
-  if(typeof M!=='undefined'&&M.extra)M.extra=M.extra.map(y=>y===x.k?k:y);
-  save();catalogue();
+  const k=renommer(x,c);if(!k)return;
   if(dest==='q'){$('#qQ').value='';$('#qComp').innerHTML=optsComp($('#qDom').value,k);renderGrid()}
   else{$('#aQ').value='';$('#aComp').innerHTML=optsComp($('#aDom').value,k);renderClasse()}
 });
@@ -909,6 +923,7 @@ function renderReglages(){
   $('#elList').innerHTML=D.eleves.map(e=>`<div data-id="${e.id}"><input type="text" value="${esc(e.nom)}" aria-label="Nom de l'élève"><button title="Retirer cet élève" aria-label="Retirer ${esc(e.nom)}">✕</button></div>`).join('')||'<div class="hint" style="padding:8px">Aucun élève pour l\'instant.</div>';
   $('#pDom').innerHTML=DOMS.map(d=>opt(d,d)).join('');
   $('#pSousL').innerHTML=[...new Set(CAT.map(x=>x.s))].map(s=>`<option value="${esc(s)}">`).join('');
+  listeComp();
   $('#pList').innerHTML=D.perso.map((p,i)=>`<div data-i="${i}"><span style="flex:1;padding:4px"><small class="hint">${esc(p.d)} — ${esc(p.s)}</small><br>${esc(p.c)}</span><button title="Supprimer" aria-label="Supprimer la compétence ${esc(p.c)}">✕</button></div>`).join('')||'<div class="hint" style="padding:8px">Ajoutez ici une compétence qui ne figure pas dans la liste officielle.</div>';
   infoSauv();
   const dt=P.maj?new Date(P.maj+'T00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):'inconnue';
@@ -973,6 +988,23 @@ $('#pAdd').onclick=()=>{
   const d=$('#pDom').value,s=$('#pSous').value.trim()||'Autre',c=$('#pTxt').value.trim();if(!d||!c)return $('#pTxt').focus();
   D.perso.push({d,s,c});$('#pTxt').value='';save();catalogue();renderReglages();
 };
+function listeComp(){
+  const dom=$('#kDom').value,q=$('#kQ').value.trim().toLowerCase();
+  if(!$('#kDom').options.length||!DOMS.includes(dom)&&dom!=='')$('#kDom').innerHTML=optsDom(dom,'Tous les domaines');
+  const L=CAT.filter(x=>(!$('#kDom').value||x.d===$('#kDom').value)&&(!q||(x.c+' '+x.s).toLowerCase().includes(q)));
+  $('#kList').innerHTML=L.map(x=>{const off=x.o&&x.o.split('¦')[2]!==x.c;
+    return `<div data-k="${esc(x.k)}"><small class="hint" style="flex:0 0 210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(x.d+' — '+x.s)}">${esc(x.s)}</small><input type="text" value="${esc(x.c)}" maxlength="160" aria-label="Texte de la compétence"${off?` title="Texte officiel : ${esc(x.o.split('¦')[2])}"`:''}>${off?'<button data-a="off" title="Remettre le texte officiel" aria-label="Remettre le texte officiel">↺</button>':''}</div>`}).join('')||'<div class="hint" style="padding:8px">Aucune compétence ne correspond.</div>';
+}
+$('#kDom').onchange=listeComp;$('#kQ').oninput=listeComp;
+$('#kList').addEventListener('change',ev=>{
+  const r=ev.target.closest('[data-k]'),x=r&&CAT.find(c=>c.k===r.dataset.k);if(!x||ev.target.tagName!=='INPUT')return;
+  const v=ev.target.value.trim();if(!v||!renommer(x,v))ev.target.value=x.c;
+  listeComp();
+});
+$('#kList').addEventListener('click',ev=>{
+  if(ev.target.dataset.a!=='off')return;const x=CAT.find(c=>c.k===ev.target.closest('[data-k]').dataset.k);
+  if(x&&x.o){renommer(x,x.o.split('¦')[2]);listeComp()}
+});
 $('#pList').addEventListener('click',ev=>{if(ev.target.tagName==='BUTTON'){D.perso.splice(+ev.target.closest('[data-i]').dataset.i,1);save();catalogue();renderReglages()}});
 function telecharger(nom,txt,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=nom;a.click();URL.revokeObjectURL(a.href)}
 /* date de la dernière copie, dans une clé à part */
