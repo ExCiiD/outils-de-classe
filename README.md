@@ -2,7 +2,7 @@
 
 Deux outils pour l'école élémentaire, utilisables sans connexion :
 
-- **Cahier de leçons** : écriture cursive (police Marelle) sur lignes Seyès, rangement par matière et sous-catégorie, 4 couleurs, soulignement, surlignage, encadrés, vue simple ou double page, impression A4.
+- **Cahier de leçons** : écriture cursive (police Marelle) sur lignes Seyès, rangement par matière et sous-catégorie, 4 couleurs, soulignement, surlignage, encadrés, images (glisser-déposer, avec ou sans fond blanc), pinceau à main levée, vue simple ou double page, impression A4.
 - **Suivi des compétences** : niveau de chaque élève par compétence du programme, tableau de classe, bilan périodique prêt à recopier dans le LSU.
 
 Toutes les données (leçons, élèves, évaluations) restent sur l'ordinateur. Rien n'est envoyé sur internet.
