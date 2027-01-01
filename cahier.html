@@ -310,6 +310,8 @@ body.gomme #toile{cursor:cell}
 
 <div id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><form><h3 id="dlgT"></h3><input autocomplete="off"><div class="bt"><button type="button" class="btn" value="no">Annuler</button><button class="btn pri" value="ok">OK</button></div></form></div>
 
+<script src="version.js" onerror="this.remove()"></script>
+<script src="natif.js"></script>
 <script>
 const KEY='larissa.cahier.v1', TH='larissa.theme';
 function theme(t){document.body.classList.toggle('sombre',t==='sombre');document.getElementById('th').textContent=t==='sombre'?'☀':'☾'}
@@ -859,8 +861,7 @@ function infoSauv(){
 $('#exp').onclick=async()=>{
   change();const a=document.createElement('a'),images={};
   for(const s of S.subjects)for(const b of s.subs)for(const l of b.lessons)for(const i of l.images||[])for(const c of [i.id,i.id+':sf']){const v=await imgLire(c);if(v)images[c]=v}
-  a.href=URL.createObjectURL(new Blob([JSON.stringify({...S,images},null,1)],{type:'application/json'}));
-  a.download='cahier-lecons-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(a.href);
+  await enregistrerFichier('cahier-lecons-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify({...S,images},null,1),'application/json');
   localStorage.setItem(SV,new Date().toISOString().slice(0,10));infoSauv();
 };
 $('#imp').onclick=()=>$('#file').click();

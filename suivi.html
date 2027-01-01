@@ -364,6 +364,8 @@ dialog label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="print"></div>
 
+<script src="version.js" onerror="this.remove()"></script>
+<script src="natif.js"></script>
 <script src="programmes.js"></script>
 <script src="calendrier.js"></script>
 <script>
@@ -1006,7 +1008,7 @@ $('#kList').addEventListener('click',ev=>{
   if(x&&x.o){renommer(x,x.o.split('¦')[2]);listeComp()}
 });
 $('#pList').addEventListener('click',ev=>{if(ev.target.tagName==='BUTTON'){D.perso.splice(+ev.target.closest('[data-i]').dataset.i,1);save();catalogue();renderReglages()}});
-function telecharger(nom,txt,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=nom;a.click();URL.revokeObjectURL(a.href)}
+function telecharger(nom,txt,type){enregistrerFichier(nom,txt,type)}
 /* date de la dernière copie, dans une clé à part */
 const SV='larissa.suivi.sauvegarde';
 function infoSauv(err){

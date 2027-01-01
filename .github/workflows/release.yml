@@ -1,13 +1,17 @@
-# Fabrique l'installateur Windows et le publie quand on pousse une étiquette de version (v1.0.1, v1.1.0…).
-# Les applications déjà installées téléchargent alors la nouvelle version toutes seules.
+# Fabrique l'installateur Windows et l'APK Android, et les publie quand on pousse une étiquette de version (v1.0.1, v1.1.0…).
+# Les applications Windows déjà installées téléchargent alors la nouvelle version toutes seules ;
+# la tablette signale qu'une version plus récente existe.
+# Lancé à la main (« Run workflow »), il refabrique seulement l'APK de la dernière version publiée.
 name: Publier une version
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
   windows:
+    if: github.event_name == 'push'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,3 +23,53 @@ jobs:
       - run: npx electron-builder --win --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  android:
+    needs: windows
+    if: always() && (needs.windows.result == 'success' || needs.windows.result == 'skipped')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Version à fabriquer
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then TAG="${GITHUB_REF_NAME}"; else TAG="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)"; fi
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: node scripts/www.js
+      - run: npx cap add android
+      - name: Icône et écran de démarrage
+        run: npx capacitor-assets generate --android --assetPath assets --iconBackgroundColor '#ffffff' --iconBackgroundColorDark '#ffffff' --splashBackgroundColor '#f4f1ea' --splashBackgroundColorDark '#17181d'
+      - run: npx cap sync android
+      - name: Numéro de version
+        run: |
+          V="${TAG#v}"
+          CODE=$(echo "$V" | awk -F. '{print $1*10000+$2*100+$3}')
+          sed -i "s/versionCode 1$/versionCode $CODE/; s/versionName \"1.0\"/versionName \"$V\"/" android/app/build.gradle
+          grep -n "versionCode\|versionName" android/app/build.gradle
+      - name: Fabriquer et signer l'APK
+        env:
+          CLE: ${{ secrets.ANDROID_KEYSTORE }}
+          MDP: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$CLE" | base64 -d > "$RUNNER_TEMP/cle.jks"
+          cd android
+          ./gradlew --no-daemon assembleRelease \
+            -Pandroid.injected.signing.store.file="$RUNNER_TEMP/cle.jks" \
+            -Pandroid.injected.signing.store.password="$MDP" \
+            -Pandroid.injected.signing.key.alias=outils \
+            -Pandroid.injected.signing.key.password="$MDP"
+          rm -f "$RUNNER_TEMP/cle.jks"
+      - name: Publier l'APK
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk "Outils-de-classe-${TAG#v}.apk"
+          gh release upload "$TAG" "Outils-de-classe-${TAG#v}.apk" --clobber

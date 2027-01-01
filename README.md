@@ -15,6 +15,16 @@ Toutes les données (leçons, élèves, évaluations) restent sur l'ordinateur. 
 
 L'application vérifie à chaque démarrage s'il existe une nouvelle version, la télécharge et propose de redémarrer. Les données sont conservées.
 
+## Installer sur une tablette Android
+
+1. Sur la tablette, ouvrir la page [Releases](https://github.com/ExCiiD/outils-de-classe/releases/latest) et télécharger `Outils-de-classe-x.y.z.apk`.
+2. Ouvrir le fichier téléchargé. Android demande d'autoriser l'installation depuis le navigateur (« sources inconnues ») : accepter pour cette fois.
+3. Quand une version plus récente existe, l'application l'annonce sur sa page d'accueil ; on télécharge le nouvel APK et on l'installe par-dessus l'ancien, les données sont conservées.
+
+Sur tablette, l'impression n'est pas disponible et les copies de sauvegarde passent par la feuille de partage d'Android. Les données de la tablette et celles de l'ordinateur ne sont pas synchronisées.
+
+L'APK est signé avec une clé gardée hors du dépôt (dossier local `.signature/` et secrets GitHub `ANDROID_KEYSTORE`, `ANDROID_KEY_PASSWORD`). Sans cette clé, une nouvelle version ne peut pas s'installer par-dessus l'ancienne.
+
 ## Utiliser sans installer
 
 Ouvrir `index.html` dans Chrome ou Edge. Les données sont alors celles du navigateur, distinctes de celles de l'application installée (les boutons de copie de sauvegarde permettent de passer de l'un à l'autre).
@@ -26,7 +36,7 @@ npm version patch
 git push --follow-tags
 ```
 
-L'étiquette `vX.Y.Z` déclenche la fabrication de l'installateur sur GitHub (`.github/workflows/release.yml`) et sa publication. Les applications installées se mettent à jour au démarrage suivant.
+L'étiquette `vX.Y.Z` déclenche la fabrication de l'installateur Windows et de l'APK Android sur GitHub (`.github/workflows/release.yml`) et leur publication. Les applications installées se mettent à jour au démarrage suivant.
 
 ## Développement
 
