@@ -8,7 +8,7 @@
 <style id="pagecss"></style>
 <style>
 :root{
-  --il:2mm; --L:8mm; --fs:5mm; --base:6mm; --mx:32mm; --pad:8.5mm; --top:24.5mm;
+  --il:2mm; --L:8mm; --fs:5mm; --base:6mm; --mx:32mm; --pad:8.5mm; --top:24.5mm; --bande:0px;
   --bleu:#1b3fae; --rouge:#d3222a; --vert:#14803a; --noir:#1c1c1c;
   --ligne:#8d9be0; --fine:#cfd6f5;
   --ui:#f4f1ea; --bord:#ddd6c8; --encre:#2b2a33; --accent:#3a4fb8;
@@ -103,9 +103,9 @@ body.replie #side{visibility:hidden;overflow:hidden;border:0}
    À l'impression : une seule colonne, la réglure est portée par le texte et répétée à chaque page. */
 .stage{position:relative;display:flex;width:max-content;margin:0 auto;perspective:2600px}
 .sheet{flex:none;width:210mm;height:297mm;background-color:#fff;box-shadow:0 2px 14px rgba(60,50,30,.18);
-  background-image:var(--ruling);background-size:.4mm 100%, var(--L) 100%, 100% calc(var(--top) + var(--base) - var(--L)), 100% var(--L);
+  background-image:var(--ruling);background-size:.4mm 100%, var(--L) 100%, 100% var(--bande), 100% var(--L);
   background-position:var(--mx) 0, 0 0, 0 0, 0 calc(var(--top) + var(--base));background-repeat:no-repeat, repeat, no-repeat, repeat}
-.sheet.nomarge{background-size:0 0, var(--L) 100%, 100% calc(var(--top) + var(--base) - var(--L)), 100% var(--L)}
+.sheet.nomarge{background-size:0 0, var(--L) 100%, 100% var(--bande), 100% var(--L)}
 #sheet2{display:none;box-shadow:inset 10px 0 12px -10px rgba(60,50,30,.35),0 2px 14px rgba(60,50,30,.18)}
 body.double #sheet2,body.double .leaf .sheet+.sheet{display:block}
 .win{position:absolute;left:0;right:0;top:var(--top);height:calc(var(--L)*var(--nl,35));overflow-x:clip;clip-path:inset(-.3mm 0 -2.3mm 0)}
@@ -212,9 +212,9 @@ body.gomme #toile{cursor:cell}
   .page{transform:none!important;width:210mm;height:auto;column-count:auto;padding:var(--top) 8mm var(--pad) var(--pl);
     -webkit-box-decoration-break:clone;box-decoration-break:clone;orphans:1;widows:1;
     min-height:calc((var(--L)*var(--nl,33) + var(--top) + var(--pad))*var(--np,1) - 1mm);
-    background-image:var(--ruling);background-size:.4mm 100%, var(--L) 100%, 100% calc(var(--top) + var(--base) - var(--L)), 100% var(--L);
+    background-image:var(--ruling);background-size:.4mm 100%, var(--L) 100%, 100% var(--bande), 100% var(--L);
     background-position:var(--mx) 0, 0 0, 0 0, 0 calc(var(--top) + var(--base));background-repeat:no-repeat, repeat, no-repeat, repeat}
-  .page.nomarge{background-size:0 0, var(--L) 100%, 100% calc(var(--top) + var(--base) - var(--L)), 100% var(--L)}
+  .page.nomarge{background-size:0 0, var(--L) 100%, 100% var(--bande), 100% var(--L)}
   .page .pb{margin-top:0!important;break-before:page}
   body.sansreglure .page{background-image:none}
 }
@@ -296,6 +296,7 @@ body.gomme #toile{cursor:cell}
             <option value="4">Seyès 4 mm (très grand)</option>
           </select></label>
         <label><input type="checkbox" id="marge" checked> Marge</label>
+        <label title="Bande sans lignes horizontales en haut de chaque page, comme sur un cahier"><input type="checkbox" id="haut" checked> Marge du haut</label>
         <label title="Décocher pour imprimer le texte seul, sur une feuille déjà lignée"><input type="checkbox" id="regl" checked> Imprimer les lignes</label>
       </div>
     </details>
@@ -416,7 +417,7 @@ $('#menu').onclick=()=>{const r=!document.body.classList.contains('replie');loca
 $('#addSubj').onclick=async()=>{const n=await ask('Nom de la matière');if(n){S.subjects.push({id:uid(),name:n,open:true,subs:[]});save(true);renderTree()}};
 function nouvelle(titre){
   const last=find(S.current);
-  return {id:uid(),title:titre,font:last?last.l.font:'Marelle',il:last?last.l.il:2,marge:true,
+  return {id:uid(),title:titre,font:last?last.l.font:'Marelle',il:last?last.l.il:2,marge:true,haut:last?last.l.haut!==false:true,
     html:`<h1>${esc(titre)}</h1><p><br></p><p><br></p>`};
 }
 
@@ -427,7 +428,7 @@ async function ouvrir(){
   $('#stage').hidden=$('#pager').hidden=!cur;$('#none').hidden=!!cur;$('#bar').style.visibility=cur?'':'hidden';$('#top').classList.toggle('vide',!cur);
   if(!cur)return;
   $('#crumb').textContent=f.s.name+' › '+f.b.name+' ›';
-  $('#title').value=cur.title;$('#font').value=cur.font;$('#il').value=cur.il;$('#marge').checked=cur.marge!==false;
+  $('#title').value=cur.title;$('#font').value=cur.font;$('#il').value=cur.il;$('#marge').checked=cur.marge!==false;$('#haut').checked=cur.haut!==false;
   if(page.dataset.id!==cur.id){page.innerHTML=cur.html;page.querySelectorAll('.pb').forEach(b=>b.style.marginTop='');page.dataset.id=cur.id;pg=0;$('#scroll').scrollTop=0;HIST.pile=[snap()];HIST.pos=0;majHist()}
   await reglure();
   selId=null;dessinerCalque();
@@ -443,10 +444,10 @@ async function reglure(){
   const A=(m.fontBoundingBoxAscent||900)/1000, Dc=(m.fontBoundingBoxDescent||300)/1000;
   const fs=il/xr;
   const nsq=Math.max(2,Math.round(32/L));
-  const HAUT=2, nl=Math.floor(283/L)-HAUT, pad=(297-(nl+HAUT)*L)/2; // marge du haut : deux lignes laissées blanches, comme sur un cahier
+  const HAUT=cur.haut===false?0:2, nl=Math.floor(283/L)-HAUT, pad=(297-(nl+HAUT)*L)/2; // marge du haut : deux lignes laissées blanches, comme sur un cahier
   NL=nl;
   R.setProperty('--il',il+'mm');R.setProperty('--L',L+'mm');R.setProperty('--fs',fs+'mm');
-  R.setProperty('--mx',nsq*L+'mm');R.setProperty('--nl',nl);R.setProperty('--pad',pad+'mm');R.setProperty('--top',pad+HAUT*L+'mm');
+  R.setProperty('--mx',nsq*L+'mm');R.setProperty('--nl',nl);R.setProperty('--pad',pad+'mm');R.setProperty('--top',pad+HAUT*L+'mm');R.setProperty('--bande',HAUT?'calc(var(--top) + var(--base) - var(--L))':'0px');
   R.setProperty('--font',`"${cur.font}"`);
   // bande de surlignage : de 1,45 interligne au-dessus de la ligne à 0,45 en dessous
   R.setProperty('--h1',(A*fs-1.45*il)/((A+Dc)*fs)*100+'%');R.setProperty('--h2',(A*fs+.45*il)/((A+Dc)*fs)*100+'%');
@@ -640,6 +641,7 @@ $('#title').oninput=e=>{if(cur){cur.title=e.target.value;save();renderTree()}};
 $('#font').onchange=e=>{cur.font=e.target.value;save();reglure()};
 $('#il').onchange=e=>{cur.il=+e.target.value;save();reglure()};
 $('#marge').onchange=e=>{cur.marge=e.target.checked;save();reglure()};
+$('#haut').onchange=e=>{cur.haut=e.target.checked;save();reglure()};
 $('#regl').onchange=e=>document.body.classList.toggle('sansreglure',!e.target.checked);
 $('#print').onclick=()=>window.print();
 
