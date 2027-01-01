@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outils de classe</title>
+<link rel="stylesheet" href="fonts/marelle.css">
+<style>
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;
+  font:15px/1.5 "Segoe UI",system-ui,sans-serif;color:#2b2a33;background:#f4f1ea;padding:24px}
+h1{font:400 44px/1.2 "Marelle",cursive;color:#1b3fae;margin:0}
+.cards{display:flex;gap:22px;flex-wrap:wrap;justify-content:center}
+a{display:block;width:320px;background:#fff;border:1px solid #ddd6c8;border-radius:14px;padding:22px;text-decoration:none;color:inherit;transition:transform .15s,box-shadow .15s}
+a:hover,a:focus-visible{transform:translateY(-3px);box-shadow:0 8px 24px rgba(60,50,30,.15);border-color:#3a4fb8}
+:focus-visible{outline:2px solid #3a4fb8;outline-offset:2px}
+a b{display:block;font-size:19px;margin-bottom:6px;color:#3a4fb8}
+p{margin:0;color:#5d5968}
+small{color:#6d6878}
+#th{position:fixed;top:14px;right:14px;border:1px solid #ddd6c8;background:#fff;color:inherit;border-radius:50%;width:34px;height:34px;cursor:pointer}
+body.sombre{background:#17181d;color:#e7e5ef;color-scheme:dark}
+body.sombre :focus-visible{outline-color:#94a3ff}
+body.sombre small{color:#a19eb0}
+@media (prefers-reduced-motion:reduce){a{transition:none}a:hover,a:focus-visible{transform:none}}
+body.sombre h1{color:#94a3ff}
+body.sombre a,body.sombre #th{background:#23252d;border-color:#3b3e4a}
+body.sombre a b{color:#94a3ff}
+body.sombre p{color:#a19eb0}
+</style>
+</head>
+<body>
+<button id="th" title="Mode sombre / mode clair" aria-label="Mode sombre ou clair">☾</button>
+<h1>Outils de classe</h1>
+<div class="cards">
+  <a href="cahier.html"><b>Cahier de leçons</b><p>Écrire les leçons en cursive Marelle sur des lignes Seyès, rangées par matière et sous-catégorie, puis les imprimer en 4 couleurs.</p></a>
+  <a href="suivi.html"><b>Suivi des compétences</b><p>Noter le niveau de chaque élève par compétence du programme, voir le tableau de la classe et préparer le bilan LSU.</p></a>
+</div>
+<small>Tout est enregistré sur cet ordinateur, dans ce navigateur. Pensez aux copies de sauvegarde.</small>
+<script>
+const TH='larissa.theme';
+function theme(t){document.body.classList.toggle('sombre',t==='sombre');document.getElementById('th').textContent=t==='sombre'?'☀':'☾'}
+theme(localStorage.getItem(TH)||(matchMedia('(prefers-color-scheme: dark)').matches?'sombre':'clair'));
+document.getElementById('th').onclick=()=>{const t=document.body.classList.contains('sombre')?'clair':'sombre';localStorage.setItem(TH,t);theme(t)};
+</script>
+</body>
+</html>

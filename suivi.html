@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suivi des compétences</title>
+<style>
+:root{--ui:#f4f1ea;--bord:#ddd6c8;--encre:#2b2a33;--accent:#3a4fb8;--doux:#625d6e;--carte:#fff;--carte2:#f7f4ec;--tete:#ece7db;--bord2:#ebe6da;--bord3:#b9b1a0;--vide:#efece4;--danger:#b3261e;--survol:#e6e0d2}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:14px/1.4 "Segoe UI",system-ui,sans-serif;color:var(--encre);background:var(--ui);display:flex;flex-direction:column}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header{background:var(--carte);border-bottom:1px solid var(--bord);padding:10px 18px 0;display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap}
+header h1{font-size:17px;margin:0 0 10px}
+header .links{margin:0 0 11px;font-size:12px}
+header .links a{color:var(--accent);text-decoration:none;margin-right:10px}
+nav{display:flex;gap:2px}
+nav button{border:0;background:none;padding:9px 16px;border-bottom:3px solid transparent;font-weight:600;color:var(--doux)}
+nav button.on{color:var(--accent);border-color:var(--accent)}
+main{flex:1;min-height:0;overflow:auto;padding:14px 18px 16px;display:flex;flex-direction:column}
+main>*{flex:none}
+section{display:none}section.on{display:block}
+/* Saisie et Tableau de classe : le tableau prend toute la hauteur restante, la page ne défile pas */
+main>#saisie.on,main>#classe.on{display:flex;flex-direction:column;flex:1 1 0;min-height:0}
+#saisie.on>*,#classe.on>*{flex:none}
+#alerte{background:#fff4d6;border:1px solid #e8c766;border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:13px}
+.card{background:var(--carte);border:1px solid var(--bord);border-radius:10px;padding:12px 14px;margin-bottom:14px}
+.card h2{font-size:14px;margin:0 0 8px}
+.ligne{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end}
+.ligne label,.champ{display:flex;flex-direction:column;font-size:12px;color:var(--doux);gap:2px;text-transform:uppercase;letter-spacing:.03em}
+.ligne .big{flex:1;min-width:260px}
+.champ .duo{display:flex;gap:6px}.champ .duo input{width:170px;flex:none}.champ .duo select{flex:1;min-width:0}
+.champ .tete{display:flex;gap:10px;align-items:baseline}
+.lien{border:0;background:none;padding:0;color:var(--accent);text-transform:none;letter-spacing:0;font-size:12px;text-decoration:underline}
+.err{color:var(--danger);text-transform:none;letter-spacing:0;font-size:13px}.err:empty{display:none}
+select,input[type=text],input[type=search],input[type=date],textarea{border:1px solid var(--bord);border-radius:6px;background:var(--carte);padding:5px 7px;min-height:30px;font-size:14px;text-transform:none;letter-spacing:0;color:var(--encre)}
+select{max-width:100%}
+.btn{border:1px solid var(--bord);background:var(--carte);border-radius:7px;padding:6px 12px;min-height:30px}
+.btn:hover{border-color:var(--bord3)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.hint{color:var(--doux);font-size:13px}
+.legende{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;margin:6px 0}
+.pastille{display:inline-block;min-width:22px;padding:0 6px;border-radius:10px;font-weight:700;font-size:11px;text-align:center;line-height:18px}
+
+/* tableau façon tableur */
+.wrap{overflow:auto;background:var(--carte);border:1px solid var(--bord);border-radius:8px;flex:1 1 0!important;min-height:170px}
+table.grid{border-collapse:collapse;width:100%;font-size:13px}
+.grid th{position:sticky;top:0;background:var(--tete);text-align:left;padding:6px 8px;border-bottom:1px solid var(--bord);border-right:1px solid var(--bord);font-size:12px;z-index:2;white-space:nowrap}
+.grid td{border-bottom:1px solid var(--bord2);border-right:1px solid var(--bord2);padding:0;vertical-align:middle}
+.grid .chk0{width:32px;text-align:center;padding:0 6px}
+.grid tr.sel td{background:var(--survol)}
+.grid td select,.grid td input:not([type=checkbox]){border:0;border-radius:0;width:100%;background:transparent;padding:6px 8px;min-height:32px;font-size:13px}
+.grid td select:focus-visible,.grid td input:focus-visible,.grid td .comp:focus-visible,.nivs button:focus-visible,.cel:focus-visible,.col:focus-visible,.lsu td.pos button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.grid td .comp{display:block;width:100%;text-align:left;border:0;background:none;padding:4px 8px;min-height:32px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grid td.tc{min-width:220px;width:45%;max-width:0}
+.grid td .comp small{color:var(--doux);display:block;font-size:11px}
+.nivs{display:flex;gap:2px;padding:2px 4px}
+.nivs button{width:30px;height:28px;padding:0;border:1px solid var(--bord);border-radius:5px;background:transparent;font-weight:700;font-size:11px;color:var(--doux)}
+.nivs button:hover{border-color:var(--bord3)}
+.grid td .del{border:0;background:none;color:var(--doux);width:30px;height:32px}
+.grid td .del:hover,.liste button:hover{color:var(--danger)}
+tr.neuf td{animation:flash 1.6s}
+@keyframes flash{from{background:#fff1b8}to{background:transparent}}
+#selBar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-left:auto;font-size:13px}
+#selBar[hidden],#fComp[hidden],#leg1[hidden]{display:none}
+#selBar .pn{min-height:28px}
+#fComp{max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* niveau à appliquer */
+#pal{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-left:auto}
+#pal .lab{font-size:12px;color:var(--doux)}
+.pn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--bord);background:var(--carte);border-radius:7px;padding:3px 8px;min-height:32px;font-size:13px}
+.pn:hover{border-color:var(--bord3)}
+.pn[aria-pressed=true]{box-shadow:0 0 0 2px var(--carte),0 0 0 4px var(--encre)}
+.pn kbd{font:11px/1 inherit;color:var(--doux);border:1px solid var(--bord);border-radius:4px;padding:2px 4px}
+.btn:disabled{opacity:.45;cursor:default}
+#mAide{margin:0 0 4px}
+#mAide.attire{animation:attire .6s}
+@keyframes attire{50%{background:#fff1b8}}
+#matInfo{min-height:20px;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+
+/* tableau de classe */
+table.mat{border-collapse:separate;border-spacing:0;font-size:12px}
+.mat.pin{user-select:none}
+.mat th,.mat td{border:solid var(--bord2);border-width:0 1px 1px 0}
+.mat thead th{position:sticky;top:24px;background:var(--tete);vertical-align:bottom;padding:0;z-index:2;height:150px;min-width:32px;max-width:32px}
+.mat thead th.dom span{position:sticky;left:178px}
+.mat thead th.dom{height:24px;max-width:none;text-align:left;padding:0 6px;font-size:11px;line-height:23px;top:0;white-space:nowrap;overflow:hidden}
+.mat .col{display:block;width:100%;height:149px;border:0;background:none;padding:4px 1px;font-weight:400}
+.mat .col div{writing-mode:vertical-rl;transform:rotate(180deg);height:140px;width:28px;overflow:hidden;text-align:left;font-size:12px;line-height:14px;white-space:normal;margin:0 auto}
+.mat th.nom{position:sticky;left:0;background:var(--carte2);text-align:left;padding:4px 10px;white-space:nowrap;z-index:3;min-width:150px;max-width:none;height:auto;font-weight:600}
+.mat thead th.nom{top:0;z-index:4;background:var(--tete)}
+.mat th.sur,.mat thead th.sur{background:var(--survol)}
+.mat thead th.neuve{animation:flash 1.5s}
+.mat td{padding:0;width:32px;height:28px}
+.cel{display:block;width:100%;height:28px;border:0;padding:0;background:var(--carte);color:var(--doux);font-weight:700;font-size:11px;user-select:none;scroll-margin:180px 8px 8px 170px}
+.cel:hover{outline:2px solid var(--pc,var(--accent));outline-offset:-2px}
+.mat.pin .cel,.mat.pin .col{cursor:crosshair;touch-action:none}
+#celMenu{position:fixed;z-index:20;background:var(--carte);border:1px solid var(--bord3);border-radius:8px;padding:4px;box-shadow:0 6px 24px rgba(0,0,0,.25);display:grid;gap:2px}
+#celMenu[hidden]{display:none}
+#celMenu button{display:flex;align-items:center;gap:8px;border:0;background:none;border-radius:5px;padding:4px 8px;text-align:left;font-size:13px}
+#celMenu button:hover,#celMenu button:focus{background:var(--survol)}
+#celMenu button[aria-checked=true]{font-weight:700}
+#celMenu kbd{margin-left:auto;padding-left:10px;font:11px/1 inherit;color:var(--doux)}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:30;background:var(--encre);color:var(--ui);border-radius:8px;padding:8px 14px;display:flex;gap:14px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.3);font-size:13px;max-width:92vw}
+#toast:empty{display:none}
+#toast button{border:0;background:none;color:inherit;font-weight:700;text-decoration:underline;padding:0}
+#toast button:focus-visible{outline-color:currentColor}
+@media (max-width:1450px){#pal .nomn{display:none}}
+@media (max-width:1100px){#classeNom{display:none}}
+
+/* bilan LSU */
+.bilan{background:var(--carte);border:1px solid var(--bord);border-radius:10px;padding:18px 20px;max-width:1100px}
+.bilan h2{margin:0;font-size:18px}
+.bilan .meta{color:var(--doux);font-size:13px;margin:2px 0 12px}
+table.lsu{border-collapse:collapse;width:100%;font-size:13px}
+.lsu th,.lsu td{border:1px solid var(--bord3);padding:5px 7px;vertical-align:top}
+.lsu th{background:var(--tete);font-size:11.5px;text-align:left}
+.lsu th.pos{width:54px;text-align:center;font-weight:600;line-height:1.15}
+.lsu td.dom{font-weight:600;width:17%}
+.lsu td.dom small{display:block;font-weight:400;color:var(--doux)}
+.lsu td.el{width:34%}
+.lsu td.el ul{margin:0;padding:0;list-style:none}
+.lsu td.el li{display:flex;gap:6px;align-items:baseline;margin-bottom:2px}
+.lsu td.el i{flex:none;width:9px;height:9px;border-radius:50%;display:inline-block}
+.lsu td.ap{padding:0}
+.lsu td.ap textarea{width:100%;height:100%;min-height:64px;border:0;border-radius:0;resize:vertical;display:block;padding:6px 8px}
+.lsu td.ap div{padding:6px 8px;white-space:pre-wrap}
+.lsu td.pos{text-align:center;vertical-align:middle;font-size:17px;font-weight:700;padding:0;height:1px}
+.lsu td.pos button{display:block;width:100%;height:100%;min-height:40px;border:0;background:none;color:inherit;font:inherit;padding:0}
+.lsu+.hint{margin:6px 0 0;font-size:12px}
+.lsu td.pos.auto{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.28) 0 4px,transparent 4px 8px)}
+.lsu td.pos:has(button):hover{outline:2px solid var(--accent);outline-offset:-2px}
+.gen{margin-top:12px}
+.gen b{display:block;font-size:12px;margin-bottom:4px}
+.gen textarea{width:100%;min-height:80px}
+.gen div{border:1px solid var(--bord3);padding:8px;min-height:60px;white-space:pre-wrap}
+.sign{display:none}
+
+/* réglages */
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px}
+.cols .card{margin:0}
+.liste{max-height:260px;overflow:auto;border:1px solid var(--bord);border-radius:6px;margin-top:8px}
+.liste div{display:flex;align-items:center;gap:6px;padding:2px 6px;border-bottom:1px solid var(--bord2)}
+.liste input{flex:1;border:0;min-height:28px;padding:2px 4px}
+.liste button{border:0;background:none;color:var(--doux);min-width:24px;min-height:28px}
+.nivrow{display:grid;grid-template-columns:44px 1fr 64px;gap:6px;align-items:center;margin-bottom:6px}
+.nivrow input[type=color]{width:44px;height:30px;padding:0;border:1px solid var(--bord);border-radius:6px;background:var(--carte)}
+.nivrow small{grid-column:2/4;color:var(--doux);margin-top:-4px}
+.chk{display:flex;gap:10px;flex-wrap:wrap}
+.chk label{flex-direction:row;align-items:center;gap:4px;font-size:14px;text-transform:none;color:var(--encre);letter-spacing:0}
+.src{font-size:12.5px;margin:6px 0 0;padding-left:18px}
+.src li{margin-bottom:2px}
+#print{display:none}
+
+#th{border:1px solid var(--bord);background:var(--carte);border-radius:50%;width:30px;height:30px;font-size:14px;margin:0 0 9px}
+dialog{border:1px solid var(--bord);border-radius:12px;background:var(--carte);color:var(--encre);padding:18px;width:min(440px,92vw)}
+dialog::backdrop{background:rgba(20,18,12,.45)}
+dialog h2{margin:0 0 12px;font-size:15px}
+dialog label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--doux);text-transform:uppercase;letter-spacing:.03em;margin-bottom:10px}
+@media screen{
+  body.sombre{--ui:#17181d;--carte:#23252d;--carte2:#1c1e25;--tete:#2d3039;--bord:#3b3e4a;--bord2:#30333d;--bord3:#5a5f6e;--encre:#e7e5ef;--doux:#a19eb0;--accent:#94a3ff;--vide:#2d3039;--danger:#ff8a80;--survol:#31343f;color-scheme:dark}
+  body.sombre .btn.pri{color:#15161b}
+  body.sombre #alerte{background:#3a3218;border-color:#6b5a1e}
+  body.sombre tr.neuf td,body.sombre .mat thead th.neuve{animation-name:flashs}
+  body.sombre #mAide.attire{animation-name:attires}
+}
+@keyframes flashs{from{background:#5a4d16}to{background:transparent}}
+@keyframes attires{50%{background:#5a4d16}}
+@media (prefers-reduced-motion:reduce){tr.neuf td,.mat thead th.neuve{animation:none!important;background:var(--survol)}#mAide.attire{animation:none!important}}
+@media print{
+  @page{size:A4 landscape;margin:10mm}
+  html,body{height:auto;background:#fff}
+  body>*{display:none!important}
+  body>#print{display:block!important}
+  .bilan{border:0;padding:0;max-width:none;break-after:page;border-radius:0}
+  .bilan:last-child{break-after:auto}
+  .lsu tr{break-inside:avoid}
+  .lsu th,.lsu td,.pastille{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .sign{display:flex;gap:30px;margin-top:14px;font-size:12px}
+  .sign div{flex:1;border:1px solid #bdb6a6;height:22mm;padding:4px 6px}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Suivi des compétences</h1>
+  <div class="links"><a href="index.html">← Accueil</a><a href="cahier.html">Cahier de leçons</a><span id="classeNom" class="hint"></span></div>
+  <button id="th" title="Mode sombre / mode clair" aria-label="Mode sombre ou clair" style="margin-left:auto">☾</button>
+  <nav id="nav">
+    <button data-t="saisie" class="on" aria-current="page">Saisie</button>
+    <button data-t="classe">Tableau de classe</button>
+    <button data-t="lsu">Bilan LSU</button>
+    <button data-t="reglages">Réglages</button>
+  </nav>
+</header>
+<main>
+  <div id="alerte" hidden></div>
+
+  <!-- ================= SAISIE ================= -->
+  <section id="saisie" class="on">
+    <div class="card">
+      <h2>Ajouter une évaluation</h2>
+      <div class="ligne">
+        <label>Période<select id="qPer"></select></label>
+        <label>Date<input type="date" id="qDate"></label>
+        <label>Domaine<select id="qDom"></select></label>
+        <div class="champ big"><span class="tete"><label for="qComp" style="display:inline">Compétence</label><button class="lien" id="qNew" type="button" title="Ajouter une compétence qui n'est pas dans la liste">＋ Nouvelle compétence</button></span>
+          <span class="duo"><input type="search" id="qQ" aria-label="Chercher une compétence" placeholder="Chercher : verbe, addition…" autocomplete="off"><select id="qComp"></select></span>
+          <span class="err" id="qErr" role="alert"></span></div>
+        <label>Élève<select id="qEl"></select></label>
+        <label><span id="qNivL">Niveau</span><select id="qNiv"></select></label>
+        <button class="btn pri" id="qAdd">Ajouter</button>
+      </div>
+    </div>
+    <div class="ligne" style="margin-bottom:8px">
+      <label>Filtrer par élève<select id="fEl"></select></label>
+      <label>Domaine<select id="fDom"></select></label>
+      <label>Période<select id="fPer"></select></label>
+      <button class="btn" id="fComp" hidden title="Retirer ce filtre"></button>
+      <span class="hint" id="fCount" style="margin-bottom:6px" aria-live="polite"></span>
+      <span class="legende" id="leg1" style="margin-left:auto"></span>
+      <div id="selBar" hidden></div>
+    </div>
+    <div class="wrap"><table class="grid" id="grid"></table></div>
+  </section>
+
+  <!-- ================= CLASSE ================= -->
+  <section id="classe">
+    <div class="ligne" style="margin-bottom:8px">
+      <label>Période<select id="mPer"></select></label>
+      <label>Domaine<select id="mDom"></select></label>
+      <button class="btn" id="mAdd" aria-expanded="false" aria-controls="mAddBox">＋ Ajouter une compétence</button>
+      <div id="pal" role="group" aria-label="Niveau à appliquer"></div>
+      <button class="btn" id="mUndo" disabled>↶ Annuler</button>
+    </div>
+    <div class="card" id="mAddBox" hidden>
+      <div class="ligne">
+        <label>Domaine<select id="aDom"></select></label>
+        <div class="champ big"><span class="tete"><label for="aComp" style="display:inline">Compétence à ajouter au tableau</label><button class="lien" id="aNew" type="button" title="Ajouter une compétence qui n'est pas dans la liste">＋ Nouvelle compétence</button></span>
+          <span class="duo"><input type="search" id="aQ" aria-label="Chercher une compétence" placeholder="Chercher : verbe, addition…" autocomplete="off"><select id="aComp"></select></span>
+          <span class="err" id="aErr" role="alert"></span></div>
+        <button class="btn pri" id="aOk">Ajouter au tableau</button>
+        <button class="btn" id="aNon">Fermer</button>
+      </div>
+    </div>
+    <p class="hint" id="mAide"></p>
+    <div id="matInfo" class="hint"></div>
+    <div class="wrap" id="matWrap"></div>
+  </section>
+
+  <!-- ================= LSU ================= -->
+  <section id="lsu">
+    <div class="ligne" style="margin-bottom:10px">
+      <button class="btn" id="lPrev" title="Élève précédent (Alt + flèche gauche)" aria-label="Élève précédent">◀</button>
+      <label>Élève<select id="lEl"></select></label>
+      <button class="btn" id="lNext" title="Élève suivant (Alt + flèche droite)" aria-label="Élève suivant">▶</button>
+      <span class="hint" id="lNb" style="margin-bottom:6px"></span>
+      <label>Période<select id="lPer"></select></label>
+      <button class="btn" id="lCopy">Copier le bilan (texte)</button>
+      <button class="btn pri" id="lPrint">Imprimer ce bilan</button>
+      <button class="btn" id="lPrintAll">Imprimer toute la classe</button>
+    </div>
+    <p class="hint" style="margin:0 0 10px">Le bilan se remplit tout seul à partir des évaluations saisies. Le positionnement proposé (cases hachurées) est la moyenne des niveaux du domaine : cliquez sur une case pour le fixer vous-même, recliquez dessus pour revenir au calcul automatique.</p>
+    <div id="bilan"></div>
+  </section>
+
+  <!-- ================= RÉGLAGES ================= -->
+  <section id="reglages">
+    <div class="cols">
+      <div class="card">
+        <h2>Ma classe</h2>
+        <div class="ligne">
+          <label>Nom de la classe<input type="text" id="cNom" autocomplete="off"></label>
+          <label>École<input type="text" id="cEcole" autocomplete="off"></label>
+          <label>Enseignant(e)<input type="text" id="cEns" autocomplete="off"></label>
+          <label>Année scolaire<input type="text" id="cAn" size="10" autocomplete="off"></label>
+        </div>
+        <h2 style="margin-top:12px">Niveau(x) de la classe</h2>
+        <div class="chk ligne" id="cNiv"></div>
+        <p class="hint" style="margin:6px 0 0">Les listes déroulantes de compétences proposent celles des niveaux cochés.</p>
+        <h2 style="margin-top:12px">Périodes</h2>
+        <div class="ligne">
+          <select id="cPerType" aria-label="Découpage de l'année"><option value="5">5 périodes (entre deux vacances)</option><option value="3">3 trimestres</option></select>
+        </div>
+        <h2 style="margin-top:12px">Calendrier scolaire</h2>
+        <div class="ligne">
+          <label>Académie<input type="text" id="calZone" size="14" autocomplete="off"></label>
+          <button class="btn" id="calMaj" title="Demande internet">Mettre à jour depuis le site du ministère</button>
+        </div>
+        <div id="calInfo" style="margin-top:8px;font-size:13px"></div>
+      </div>
+
+      <div class="card">
+        <h2>Niveaux d'acquisition et couleurs</h2>
+        <div id="nivs"></div>
+        <p class="hint" style="margin:4px 0 0">Vous pouvez changer le nom, l'abréviation et la couleur. Le nombre de niveaux reste à 4, comme dans le LSU.</p>
+      </div>
+
+      <div class="card">
+        <h2>Élèves <span class="hint" id="nbEl"></span></h2>
+        <textarea id="elAdd" rows="3" style="width:100%" placeholder="Collez ou tapez les noms, un par ligne (ex. DUPONT Léa)"></textarea>
+        <button class="btn pri" id="elBtn" style="margin-top:6px">Ajouter ces élèves</button>
+        <div class="liste" id="elList"></div>
+      </div>
+
+      <div class="card">
+        <h2>Mes compétences personnelles</h2>
+        <div class="ligne">
+          <label>Domaine<select id="pDom"></select></label>
+          <label>Sous-domaine<input type="text" id="pSous" list="pSousL" autocomplete="off"><datalist id="pSousL"></datalist></label>
+          <label class="big">Compétence<input type="text" id="pTxt" autocomplete="off"></label>
+          <button class="btn pri" id="pAdd">Ajouter</button>
+        </div>
+        <div class="liste" id="pList"></div>
+      </div>
+
+      <div class="card">
+        <h2>Référentiel des programmes</h2>
+        <div id="ref"></div>
+      </div>
+
+      <div class="card">
+        <h2>Sauvegarde et export</h2>
+        <p class="hint" style="margin:0 0 8px">Les données sont enregistrées automatiquement dans ce navigateur, sur cet ordinateur. Faites régulièrement une copie de sauvegarde.</p>
+        <div class="ligne">
+          <button class="btn pri" id="sExp">Enregistrer une copie de sauvegarde</button>
+          <button class="btn" id="sImp">Ouvrir une sauvegarde…</button>
+          <button class="btn" id="sCsv">Exporter vers Excel (.csv)</button>
+          <input type="file" id="sFile" accept=".json" hidden>
+        </div>
+        <p class="hint" id="sInfo" style="margin:8px 0 0" role="status"></p>
+      </div>
+    </div>
+  </section>
+</main>
+<dialog id="dNew" aria-labelledby="dNewT"><form method="dialog">
+  <h2 id="dNewT">Nouvelle compétence</h2>
+  <label>Domaine<select id="nDom"></select></label>
+  <label>Sous-domaine<input type="text" id="nSous" list="nSousL" autocomplete="off" placeholder="ex. Grammaire"><datalist id="nSousL"></datalist></label>
+  <label>Compétence<input type="text" id="nTxt" maxlength="160" autocomplete="off" placeholder="ex. Reconnaître le verbe dans une phrase"></label>
+  <div class="ligne" style="justify-content:flex-end"><button class="btn" value="non">Annuler</button><button class="btn pri" value="ok">Ajouter</button></div>
+</form></dialog>
+<div id="celMenu" role="menu" aria-label="Niveau de la case" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="print"></div>
+
+<script src="programmes.js"></script>
+<script src="calendrier.js"></script>
+<script>
+const KEY='larissa.suivi.v1', TH='larissa.theme';
+function theme(t){document.body.classList.toggle('sombre',t==='sombre');document.getElementById('th').textContent=t==='sombre'?'☀':'☾'}
+theme(localStorage.getItem(TH)||(matchMedia('(prefers-color-scheme: dark)').matches?'sombre':'clair'));
+document.getElementById('th').onclick=()=>{const t=document.body.classList.contains('sombre')?'clair':'sombre';localStorage.setItem(TH,t);theme(t)};
+const P=window.PROGRAMMES||{maj:'',annee:'',sources:[],notes:[],niveaux:{}};
+const CLASSES=['CP','CE1','CE2','CM1','CM2'];
+const LSU=['Objectifs non atteints','Objectifs partiellement atteints','Objectifs atteints','Objectifs dépassés'];
+const $=s=>document.querySelector(s);
+const uid=()=>Math.random().toString(36).slice(2,9);
+const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const auj=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function anneeScolaire(d=new Date()){const y=d.getMonth()>=7?d.getFullYear():d.getFullYear()-1;return y+'-'+(y+1)}
+
+/* ---------- données ---------- */
+function defaut(){return{
+  classe:{nom:'Ma classe',ecole:'',ens:'',annee:anneeScolaire(),niveaux:['CE1']},
+  periodes:[1,2,3,4,5].map(i=>'Période '+i),cal:null,
+  niveaux:[{nom:'Non acquis',abr:'NA',coul:'#d93025'},{nom:'En cours d\'acquisition',abr:'EC',coul:'#f29900'},{nom:'Acquis',abr:'A',coul:'#1e8e3e'},{nom:'Dépassé',abr:'D',coul:'#1a73e8'}],
+  eleves:[],perso:[],evals:[],lsu:{},ui:{periode:0}
+}}
+let D;try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!D||!D.classe)D=defaut();
+D={...defaut(),...D};
+if(!D.eleves.length&&!D.evals.length&&D.classe.niveaux.join()==='CP'){D.classe.niveaux=['CE1'];D.periodes=defaut().periodes} // premier réglage : classe de CE1
+
+/* ---------- calendrier scolaire ---------- */
+const fr=d=>d?d.slice(8)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'';
+const CAL=()=>D.cal||window.CALENDRIER||null;
+// Dates des 5 périodes, déduites des vacances (une période va d'une reprise à la veille des vacances suivantes)
+function bornes(){
+  const c=CAL();if(!c||D.periodes.length!==5||c.annee!==D.classe.annee)return null;
+  const v=c.vacances.filter(x=>!/pont/i.test(x.nom)).sort((a,b)=>a.debut<b.debut?-1:1);if(v.length<5)return null;
+  const veille=d=>{const t=new Date(d+'T12:00');t.setDate(t.getDate()-1);return t.toISOString().slice(0,10)};
+  return [0,1,2,3,4].map(i=>({debut:i?v[i-1].fin:null,fin:veille(v[i].debut)}));
+}
+function periodeDe(date){const b=bornes();if(!b||!date)return null;let p=0;b.forEach((x,i)=>{if(x.debut&&date>=x.debut)p=i});return p}
+{const pa=periodeDe(auj());if(pa!=null)D.ui.periode=pa}
+let tS;function save(){clearTimeout(tS);tS=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){alert('Enregistrement impossible : '+e.message)}},250)}
+window.addEventListener('beforeunload',()=>{clearTimeout(tS);localStorage.setItem(KEY,JSON.stringify(D))});
+
+/* ---------- référentiel ---------- */
+let CAT=[],DOMS=[];
+function catalogue(){
+  const vu=new Set();CAT=[];
+  const add=(d,s,c,n,ref)=>{const k=d+'¦'+s+'¦'+c;if(vu.has(k))return;vu.add(k);CAT.push({d,s,c,n,ref,k})};
+  for(const n of D.classe.niveaux)for(const b of (P.niveaux[n]||[]))for(const c of b.items)add(b.domaine,b.sous,c,n,b.ref);
+  for(const p of D.perso)add(p.d,p.s,p.c,'perso','');
+
+  for(const e of D.evals)add(e.d,e.s,e.c,'',''); // compétences déjà utilisées (ancien référentiel, autre niveau)
+  { // regroupe par domaine puis sous-domaine, dans l'ordre du programme
+    const dr=new Map();CAT.forEach(x=>{if(!dr.has(x.d))dr.set(x.d,dr.size)});
+    const sr=new Map();CAT.forEach(x=>{const g=x.d+'¦'+x.s;if(!sr.has(g))sr.set(g,sr.size)});
+    CAT=CAT.map((x,i)=>[x,i]).sort((a,b)=>dr.get(a[0].d)-dr.get(b[0].d)||sr.get(a[0].d+'¦'+a[0].s)-sr.get(b[0].d+'¦'+b[0].s)||a[1]-b[1]).map(a=>a[0]);
+  }
+  DOMS=[...new Set(CAT.map(x=>x.d))];
+}
+// Ligne du bilan LSU à laquelle une compétence est rattachée
+function ligneLSU(d,s){
+  if(d==='Français')return /gramm|orthog|conjug|vocab|lexi|langue/i.test(s)?'Étude de la langue (grammaire, orthographe, lexique)':s;
+  if(d==='Mathématiques')return /nombre|calcul|probl|donn/i.test(s)?'Nombres et calcul':s;
+  if(d==='Enseignements artistiques')return s;
+  return '';
+}
+const nomEl=id=>(D.eleves.find(e=>e.id===id)||{}).nom||'';
+const opt=(v,t,sel)=>`<option value="${esc(v)}"${sel?' selected':''}>${esc(t)}</option>`;
+const norm=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const cle=e=>e.d+'¦'+e.s+'¦'+e.c;
+const pl=(n,mot)=>n+' '+mot.replace(/\(s\)/g,n>1?'s':'');
+const enChamp=t=>!!t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable);
+function encre(c){ // texte foncé ou blanc selon la couleur de fond (meilleur contraste)
+  const m=/^#([0-9a-f]{6})$/i.exec(c||'');if(!m)return '#fff';
+  const [r,g,b]=[0,2,4].map(i=>{const x=parseInt(m[1].slice(i,i+2),16)/255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4});
+  const l=.2126*r+.7152*g+.0722*b;return (l+.05)/.05>1.05/(l+.05)?'#1c1c1c':'#fff';
+}
+const fond=n=>`background-color:${n.coul};color:${encre(n.coul)}`;
+const VIDE='background:var(--vide);color:var(--encre)';
+// filtre : mots cherchés dans la compétence ou le sous-domaine, sans tenir compte des accents ; il remplace alors le choix du domaine
+function optsComp(dom,sel,filtre){
+  const mots=norm(filtre||'').split(/\s+/).filter(Boolean),multi=D.classe.niveaux.length>1;
+  if(mots.length)dom='';
+  const L=CAT.filter(x=>mots.length?mots.every(m=>norm(x.c+' '+x.s).includes(m)):!dom||x.d===dom);
+  let h=`<option value="">${!mots.length?'— choisir une compétence —':L.length?'— '+pl(L.length,'compétence(s) trouvée(s)')+' —':'— aucune compétence trouvée —'}</option>`,g=null;
+  for(const x of L){
+    const lab=(dom?'':x.d+' — ')+x.s;
+    if(lab!==g){if(g!==null)h+='</optgroup>';h+=`<optgroup label="${esc(lab)}">`;g=lab}
+    h+=opt(x.k,(multi&&x.n&&x.n!=='perso'?'['+x.n+'] ':'')+x.c,x.k===sel);
+  }
+  return h+(g!==null?'</optgroup>':'');
+}
+function chercheur(q,dom,comp,err){ // champ de recherche + domaine au-dessus d'une liste de compétences
+  const maj=()=>{comp.innerHTML=optsComp(dom.value,'',q.value);err.textContent=''};
+  q.oninput=maj;dom.onchange=maj;comp.onchange=()=>err.textContent='';
+  q.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();if(comp.options[1]){comp.selectedIndex=1;comp.focus()}}};
+}
+const optsNiv=sel=>opt('','—',sel==null)+D.niveaux.map((n,i)=>opt(i,n.nom,sel===i)).join('');
+const optsPer=(sel,tous)=>(tous?opt('',tous,sel===''):'')+D.periodes.map((p,i)=>opt(i,p,sel===i)).join('');
+const optsEl=(sel,tous)=>(tous?opt('',tous,!sel):'')+D.eleves.map(e=>opt(e.id,e.nom,e.id===sel)).join('');
+const optsDom=(sel,tous)=>opt('',tous,!sel)+DOMS.map(d=>opt(d,d,d===sel)).join('');
+function legende(){$('#leg1').innerHTML=D.niveaux.map(n=>`<span><span class="pastille" style="${fond(n)}">${esc(n.abr)}</span> ${esc(n.nom)}</span>`).join('')}
+
+/* ---------- annulation et message en bas de page ---------- */
+const UNDO=[];let TAB='saisie',tT;
+function toast(msg,annul,lien){
+  const t=$('#toast');clearTimeout(tT);t.textContent=msg;
+  const b=(txt,fn)=>{const x=document.createElement('button');x.textContent=txt;x.onclick=()=>{toast('');fn()};t.appendChild(x)};
+  if(lien)b(lien[0],lien[1]);if(annul)b('Annuler',annuler);
+  if(msg)tT=setTimeout(()=>t.textContent='',8000);
+}
+function op(ents,msg,lien){ // enregistre une opération annulable (liste de maj / cree / suppr / pos)
+  ents=ents.filter(Boolean);if(!ents.length)return;
+  UNDO.push(ents);if(UNDO.length>30)UNDO.shift();
+  save();$('#mUndo').disabled=false;if(msg)toast(msg,true,lien);
+}
+function annuler(){
+  const o=UNDO.pop();if(!o)return;
+  for(const a of o.slice().reverse()){
+    if(a.type==='maj'){const e=D.evals.find(x=>x.id===a.id);if(e)Object.assign(e,a.avant)}
+    else if(a.type==='cree')D.evals=D.evals.filter(x=>x.id!==a.id);
+    else if(a.type==='suppr')D.evals.splice(Math.min(a.index,D.evals.length),0,a.eval);
+    else if(a.type==='pos'){const s=D.lsu[a.cle];if(s&&s.pos){if(a.avant==null)delete s.pos[a.k];else s.pos[a.k]=a.avant}}
+  }
+  save();catalogue();RENDUS[TAB]();toast('Dernière action annulée.');
+}
+
+/* ================= SAISIE ================= */
+const F={el:'',dom:'',per:'',comp:''},SEL=new Set();let dernCoche=null;
+const lignes=()=>D.evals.filter(e=>(!F.el||e.el===F.el)&&(!F.dom||e.d===F.dom)&&(F.per===''||e.p===+F.per)&&(!F.comp||cle(e)===F.comp));
+const libNiv=()=>$('#qNivL').textContent=$('#qEl').value==='*'?'Niveau (pour tous, facultatif)':'Niveau';
+function renderSaisie(neufs){
+  $('#qPer').innerHTML=optsPer(D.ui.periode);
+  if(!$('#qDate').value)$('#qDate').value=auj();
+  const qd=$('#qDom').value;$('#qDom').innerHTML=optsDom(DOMS.includes(qd)?qd:DOMS[0],'Tous les domaines');
+  $('#qComp').innerHTML=optsComp($('#qDom').value,$('#qComp').value,$('#qQ').value);
+  $('#qEl').innerHTML=opt('*','Toute la classe',true)+optsEl();
+  $('#qNiv').innerHTML=optsNiv(null);libNiv();
+  $('#fEl').innerHTML=optsEl(F.el,'Tous');$('#fDom').innerHTML=optsDom(F.dom,'Tous');$('#fPer').innerHTML=optsPer(F.per===''?'':+F.per,'Toutes');
+  legende();renderGrid(neufs);
+}
+function nivsHTML(e){ // les 4 niveaux d'une ligne : un clic suffit
+  return `<div class="nivs" role="radiogroup" aria-label="Niveau de ${esc(nomEl(e.el))}">`+D.niveaux.map((n,i)=>
+    `<button role="radio" data-n="${i}" aria-checked="${e.n===i}" tabindex="${e.n===i||(e.n==null&&!i)?0:-1}" title="${esc(n.nom)}" aria-label="${esc(n.nom)}"${e.n===i?` style="${fond(n)};border-color:transparent"`:''}>${esc(n.abr)}</button>`).join('')+'</div>';
+}
+function renderGrid(neufs){
+  const rows=lignes(),vus=new Set(rows.map(e=>e.id));
+  for(const id of [...SEL])if(!vus.has(id))SEL.delete(id);
+  $('#fCount').textContent=pl(rows.length,'ligne(s)')+(rows.length!==D.evals.length?' sur '+D.evals.length:'');
+  $('#fComp').hidden=!F.comp;$('#fComp').textContent=F.comp?'Compétence : '+F.comp.split('¦')[2]+' ✕':'';
+  if(!D.eleves.length){$('#grid').innerHTML='<tr><td style="padding:18px" class="hint">Commencez par saisir vos élèves dans l\'onglet <b>Réglages</b>, puis ajoutez une évaluation avec le bandeau ci-dessus.</td></tr>';return barreSel()}
+  let h='<thead><tr><th class="chk0"><input type="checkbox" id="selAll" aria-label="Sélectionner toutes les lignes affichées" title="Tout cocher"></th><th>Élève</th><th>Compétence</th><th>Niveau</th><th>Période</th><th>Date</th><th>Remarque</th><th></th></tr></thead><tbody>';
+  for(const e of rows){
+    const nom=esc(nomEl(e.el)),c=[neufs&&neufs.has(e.id)?'neuf':'',SEL.has(e.id)?'sel':''].join(' ').trim();
+    h+=`<tr data-id="${e.id}"${c?` class="${c}"`:''}><td class="chk0"><input type="checkbox" data-f="sel" aria-label="Sélectionner la ligne de ${nom}"${SEL.has(e.id)?' checked':''}></td>
+    <td style="min-width:130px"><select data-f="el" aria-label="Élève">${optsEl(e.el)}</select></td>
+    <td class="tc"><button class="comp" data-f="comp" title="${esc(e.c)} (cliquer pour changer de compétence)"><small>${esc(e.d)} — ${esc(e.s)}</small>${esc(e.c)}</button></td>
+    <td>${nivsHTML(e)}</td>
+    <td style="min-width:104px"><select data-f="p" aria-label="Période">${optsPer(e.p)}</select></td>
+    <td><input type="date" data-f="date" aria-label="Date" value="${esc(e.date||'')}"></td>
+    <td style="min-width:110px"><input type="text" data-f="note" aria-label="Remarque" autocomplete="off" value="${esc(e.note||'')}" placeholder="…"></td>
+    <td><button class="del" data-f="del" title="Supprimer la ligne" aria-label="Supprimer la ligne de ${nom}">✕</button></td></tr>`;
+  }
+  if(!rows.length)h+='<tr><td colspan="8" style="padding:18px" class="hint">Aucune évaluation pour l\'instant. Choisissez une compétence ci-dessus puis cliquez sur « Ajouter ».</td></tr>';
+  $('#grid').innerHTML=h+'</tbody>';barreSel();
+  if(neufs&&neufs.size){const r=$('#grid tr.neuf');if(r)r.scrollIntoView({block:'nearest'})}
+}
+function barreSel(){ // barre « appliquer à la sélection », à la place de la légende
+  const n=SEL.size,b=$('#selBar'),a=$('#selAll'),tot=lignes().length;
+  b.hidden=!n;$('#leg1').hidden=!!n;
+  if(a){a.checked=n>0&&n===tot;a.indeterminate=n>0&&n<tot}
+  b.innerHTML=n?`<b>${pl(n,'ligne(s) sélectionnée(s)')}</b> — Appliquer :`+D.niveaux.map((v,i)=>`<button class="pn" data-a="${i}" title="${esc(v.nom)}" aria-label="${esc(v.nom)}"><span class="pastille" style="${fond(v)}">${esc(v.abr)}</span></button>`).join('')+
+    '<button class="pn" data-a="x">Effacer</button> · <button class="pn" data-a="del">Supprimer</button> · <button class="pn" data-a="non">Tout décocher</button>':'';
+}
+function majSel(){
+  $('#grid').querySelectorAll('tr[data-id]').forEach(tr=>{const s=SEL.has(tr.dataset.id);tr.classList.toggle('sel',s);tr.querySelector('[data-f=sel]').checked=s});barreSel();
+}
+$('#selBar').onclick=ev=>{
+  const b=ev.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,n=SEL.size,ents=[];
+  if(a==='non')SEL.clear();
+  else if(a==='del'){ // du bas vers le haut : l'annulation remet chaque ligne à sa place
+    for(let i=D.evals.length-1;i>=0;i--)if(SEL.has(D.evals[i].id))ents.push({type:'suppr',eval:D.evals.splice(i,1)[0],index:i});
+    SEL.clear();op(ents,pl(n,'ligne(s) supprimée(s)'));
+  }else{
+    const v=a==='x'?null:+a;
+    for(const e of D.evals)if(SEL.has(e.id)&&(e.n??null)!==v){ents.push({type:'maj',id:e.id,avant:{n:e.n}});e.n=v}
+    op(ents,v==null?'Niveau effacé sur '+pl(n,'ligne(s)'):D.niveaux[v].nom+' appliqué à '+pl(n,'ligne(s)'));
+  }
+  renderGrid();const f=$(`#selBar [data-a="${a}"]`);if(f)f.focus();
+};
+chercheur($('#qQ'),$('#qDom'),$('#qComp'),$('#qErr'));
+$('#qEl').onchange=libNiv;
+/* nouvelle compétence, ajoutée à la liste sans quitter la saisie ni le tableau de classe */
+let NDEST='q';
+function nouvelleComp(dest,dom){
+  NDEST=dest;const d=dom||DOMS[0];$('#nDom').innerHTML=DOMS.map(x=>opt(x,x,x===d)).join('');
+  const sous=()=>$('#nSousL').innerHTML=[...new Set(CAT.filter(x=>x.d===$('#nDom').value).map(x=>x.s))].map(s=>`<option value="${esc(s)}">`).join('');
+  sous();$('#nDom').onchange=sous;$('#nSous').value='';$('#nTxt').value='';$('#dNew').returnValue='';$('#dNew').showModal();$('#nSous').focus();
+}
+$('#qNew').onclick=()=>nouvelleComp('q',$('#qDom').value);
+$('#aNew').onclick=()=>nouvelleComp('a',$('#aDom').value);
+$('#dNew').addEventListener('close',()=>{
+  const d=$('#nDom').value,s=$('#nSous').value.trim()||'Autre',c=$('#nTxt').value.trim(),k=d+'¦'+s+'¦'+c;
+  if($('#dNew').returnValue!=='ok'||!c)return;
+  if(!CAT.some(x=>x.k===k))D.perso.push({d,s,c});
+  save();catalogue();
+  if(NDEST==='a')return ajouterCol(k);
+  $('#qQ').value='';$('#qErr').textContent='';$('#qDom').innerHTML=optsDom(d,'Tous les domaines');$('#qComp').innerHTML=optsComp(d,k);$('#qNiv').focus();
+});
+$('#qPer').onchange=e=>{D.ui.periode=+e.target.value;save()};
+$('#qDate').onchange=e=>{const p=periodeDe(e.target.value);if(p!=null){$('#qPer').value=p;D.ui.periode=p;save()}};
+$('#qAdd').onclick=()=>{
+  const x=CAT.find(c=>c.k===$('#qComp').value),err=(m,el)=>{$('#qErr').textContent=m;if(el)el.focus()};
+  if(!D.eleves.length)return err('Ajoutez d\'abord vos élèves dans l\'onglet Réglages.');
+  if(!x)return err('Choisissez d\'abord une compétence dans la liste.',$('#qComp'));
+  err('');
+  const tous=$('#qEl').value==='*',qui=tous?D.eleves.map(e=>e.id):[$('#qEl').value];
+  const n=$('#qNiv').value===''?null:+$('#qNiv').value,p=+$('#qPer').value,neufs=new Set();
+  for(const el of qui){const e={id:uid(),el,d:x.d,s:x.s,c:x.c,n,p,date:$('#qDate').value,note:''};D.evals.push(e);neufs.add(e.id)}
+  // on ne montre que la compétence ajoutée, lignes cochées : prêtes pour « Appliquer »
+  F.el='';F.dom=x.d;F.per=String(p);F.comp=x.k;SEL.clear();if(tous)neufs.forEach(id=>SEL.add(id));
+  catalogue();renderSaisie(neufs);
+  op([...neufs].map(id=>({type:'cree',id})),pl(qui.length,'ligne(s) ajoutée(s)'),['Voir dans le tableau de classe',()=>{M.per=String(p);M.dom=x.d;onglet('classe');montrerCol(x.k)}]);
+};
+['fEl','fDom','fPer'].forEach((id,i)=>$('#'+id).onchange=e=>{F[['el','dom','per'][i]]=e.target.value;SEL.clear();renderGrid()});
+$('#fComp').onclick=()=>{F.comp='';SEL.clear();renderGrid();$('#fDom').focus()};
+function noter(tr,e,n,foc){ // change le niveau d'une ligne, sur place
+  if((e.n??null)===n)return;
+  const av=e.n;e.n=n;op([{type:'maj',id:e.id,avant:{n:av}}]);
+  tr.querySelector('.nivs').outerHTML=nivsHTML(e);tr.querySelectorAll('.nivs button')[foc??n??0].focus();
+}
+$('#grid').addEventListener('change',ev=>{
+  const t=ev.target,tr=t.closest('tr[data-id]'),f=t.dataset.f;if(!tr||f==='sel')return;
+  const e=D.evals.find(x=>x.id===tr.dataset.id),av={...e};
+  if(f==='el')e.el=t.value;else if(f==='p')e.p=+t.value;else if(f==='date')e.date=t.value;else if(f==='note')e.note=t.value;
+  else if(f==='compsel'){const x=CAT.find(c=>c.k===t.value);if(x){e.d=x.d;e.s=x.s;e.c=x.c}renderGrid()}
+  op([{type:'maj',id:e.id,avant:av}]);
+});
+$('#grid').addEventListener('click',ev=>{
+  const t=ev.target;
+  if(t.id==='selAll'){SEL.clear();if(t.checked)lignes().forEach(e=>SEL.add(e.id));return majSel()}
+  const tr=t.closest('tr[data-id]');if(!tr)return;
+  const e=D.evals.find(x=>x.id===tr.dataset.id),nb=t.closest('.nivs button'),f=t.closest('[data-f]');
+  if(nb)return noter(tr,e,e.n===+nb.dataset.n?null:+nb.dataset.n,+nb.dataset.n);
+  if(!f)return;
+  if(f.dataset.f==='sel'){ // Maj+clic : coche toute la plage depuis la dernière case cochée
+    const ids=[...$('#grid').querySelectorAll('tr[data-id]')].map(r=>r.dataset.id),i=ids.indexOf(e.id),j=ev.shiftKey&&dernCoche?ids.indexOf(dernCoche):-1;
+    (j<0?[e.id]:ids.slice(Math.min(i,j),Math.max(i,j)+1)).forEach(id=>f.checked?SEL.add(id):SEL.delete(id));dernCoche=e.id;majSel();
+  }
+  else if(f.dataset.f==='del'){const i=D.evals.indexOf(e);D.evals.splice(i,1);SEL.delete(e.id);op([{type:'suppr',eval:e,index:i}],'Ligne supprimée');renderGrid()}
+  else if(f.dataset.f==='comp'){ // la liste complète n'est créée qu'au clic, pour que le tableau reste rapide
+    const s=document.createElement('select');s.dataset.f='compsel';s.setAttribute('aria-label','Compétence');s.innerHTML=optsComp('',cle(e));
+    f.replaceWith(s);s.focus();s.onblur=()=>renderGrid();
+    try{s.showPicker()}catch(x){}
+  }
+});
+$('#grid').addEventListener('keydown',ev=>{ // dans les boutons de niveau : 1 à 4, 0 pour effacer, flèches
+  const b=ev.target.closest('.nivs button'),k=ev.key;if(!b||ev.ctrlKey||ev.altKey||ev.metaKey)return;
+  const tr=b.closest('tr'),e=D.evals.find(x=>x.id===tr.dataset.id),bs=[...b.parentNode.children],i=bs.indexOf(b);
+  if(/^[0-4]$/.test(k)){ev.preventDefault();noter(tr,e,k==='0'?null:k-1,k==='0'?i:k-1)}
+  else if(k==='ArrowLeft'||k==='ArrowRight'){ev.preventDefault();bs[(i+(k==='ArrowRight'?1:3))%4].focus()}
+});
+
+/* ================= TABLEAU DE CLASSE ================= */
+// extra : compétences ajoutées au tableau mais pas encore notées (non enregistré)
+const M={per:D.ui.periode<D.periodes.length?String(D.ui.periode):'',dom:'',extra:[]},W=$('#matWrap');
+let PIN=null,FOC=null,TRAIT=null,MENU=null; // PIN : niveau à appliquer (null, 0 à 3, ou 'x' pour effacer)
+const nDe=v=>v==='x'?null:v, nomNiv=v=>v==='x'?'Effacer':D.niveaux[v].nom;
+function dernier(el,k,per){ // dernière évaluation d'un élève pour une compétence
+  let r=null;
+  for(const e of D.evals)if(e.el===el&&e.d+'¦'+e.s+'¦'+e.c===k&&(per===''||e.p===+per))if(!r||(e.date||'')>=(r.date||''))r=e;
+  return r;
+}
+function renderPal(){
+  const b=(v,st,abr,nom,t)=>`<button class="pn" data-pin="${v}" aria-pressed="${PIN===v}" title="${esc(nom)} (touche ${t})" aria-label="${esc(nom)}"><span class="pastille" style="${st}">${esc(abr)}</span><span class="nomn">${esc(nom)}</span><kbd>${t}</kbd></button>`;
+  $('#pal').innerHTML='<span class="lab">Niveau à appliquer :</span>'+D.niveaux.map((n,i)=>b(i,fond(n),n.abr,n.nom,i+1)).join('')+b('x',VIDE,'⌫','Effacer',0);
+  majPin();
+}
+function majPin(){
+  document.querySelectorAll('#pal [data-pin]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pin===String(PIN)));
+  const t=W.querySelector('table');if(t){t.classList.toggle('pin',PIN!=null);t.style.setProperty('--pc',PIN==null?'':PIN==='x'?'var(--encre)':D.niveaux[PIN].coul)}
+  $('#mAide').innerHTML=(PIN==null?'Cliquez sur une case pour choisir son niveau, ou choisissez d\'abord un niveau (touches 1 à 4) pour remplir plusieurs cases.'
+    :`<b>${esc(nomNiv(PIN))}</b> : cliquez ou glissez sur les cases. Cliquez sur le titre d'une compétence pour toute la classe. Échap pour arrêter.`)
+    +(M.per===''?` Toute l'année : les nouvelles notes vont dans « ${esc(D.periodes[D.ui.periode])} ».`:'');
+}
+function choisir(v){PIN=v;fermerMenu();majPin()}
+function peindre(b,n){ // met une case à jour sur place
+  const nv=n!=null?D.niveaux[n]:null;
+  b.style.cssText=nv?fond(nv):'';b.textContent=nv?nv.abr:'·';b.dataset.n=n??'';
+  b.setAttribute('aria-label',`${nomEl(b.dataset.el)}, ${b.dataset.k.split('¦')[2]} : ${nv?nv.nom:'non évalué'}`);
+}
+function fixer(el,k,n){ // écrit le niveau ; renvoie de quoi annuler, ou rien si rien ne change
+  const e=dernier(el,k,M.per);
+  if(e){if((e.n??null)===n)return null;const a={type:'maj',id:e.id,avant:{n:e.n}};e.n=n;return a}
+  const x=CAT.find(c=>c.k===k);if(n==null||!x)return null;
+  const ne={id:uid(),el,d:x.d,s:x.s,c:x.c,n,p:M.per===''?D.ui.periode:+M.per,date:auj(),note:''};
+  D.evals.push(ne);return {type:'cree',id:ne.id};
+}
+function poser(b,n){const a=fixer(b.dataset.el,b.dataset.k,n);if(a)peindre(b,n);return a}
+function renderClasse(){
+  $('#mPer').innerHTML=optsPer(M.per===''?'':+M.per,'Toute l\'année');$('#mDom').innerHTML=optsDom(M.dom,'Tous');$('#mUndo').disabled=!UNDO.length;
+  const ks=new Set(D.evals.filter(e=>M.per===''||e.p===+M.per).map(cle)),actif=W.contains(document.activeElement);
+  const cols=CAT.filter(x=>(ks.has(x.k)||M.extra.includes(x.k))&&(!M.dom||x.d===M.dom));
+  $('#matInfo').textContent='';
+  if(!D.eleves.length||!cols.length){
+    W.innerHTML='<p class="hint" style="padding:18px;margin:0">'+(D.eleves.length?'Ajoutez une compétence avec le bouton ci-dessus, choisissez un niveau, puis cliquez sur les cases.':'Ajoutez d\'abord vos élèves dans l\'onglet <b>Réglages</b>.')+'</p>';
+    return renderPal();
+  }
+  let h='<table class="mat"><thead><tr><th class="nom" rowspan="2">Élève</th>',d=null,n=0,top='';
+  const flush=()=>{if(d!==null)top+=`<th class="dom" colspan="${n}" title="${esc(d)}"><span>${esc(d)}</span></th>`};
+  for(const c of cols){if(c.d!==d){flush();d=c.d;n=0}n++}flush();
+  h+=top+'</tr><tr>'+cols.map(c=>`<th title="${esc(c.s+' : '+c.c)}"><button class="col" data-k="${esc(c.k)}" aria-label="Toute la classe : ${esc(c.c)}"><div>${esc(c.c)}</div></button></th>`).join('')+'</tr></thead><tbody>';
+  for(const el of D.eleves)h+=`<tr><th class="nom" scope="row">${esc(el.nom)}</th>`+cols.map(c=>`<td><button class="cel" data-el="${el.id}" data-k="${esc(c.k)}" tabindex="-1"></button></td>`).join('')+'</tr>';
+  W.innerHTML=h+'</tbody></table>';
+  const cs=[...W.querySelectorAll('.cel')];
+  for(const b of cs){const e=dernier(b.dataset.el,b.dataset.k,M.per);peindre(b,e&&e.n!=null?e.n:null)}
+  const f=(FOC&&cs.find(b=>b.dataset.el===FOC.el&&b.dataset.k===FOC.k))||cs[0];f.tabIndex=0;if(actif)f.focus(); // une seule case dans l'ordre de tabulation
+  renderPal();
+}
+function info(t){ // ligne d'information + surlignage de la ligne et de la colonne
+  W.querySelectorAll('.sur').forEach(x=>x.classList.remove('sur'));
+  const b=t&&t.closest&&t.closest('.cel,.col');if(!b)return;
+  const [,s,c]=b.dataset.k.split('¦');
+  if(b.classList.contains('col')){b.parentNode.classList.add('sur');$('#matInfo').textContent=`Toute la classe — ${s} : ${c}`;return}
+  const td=b.parentNode;td.parentNode.cells[0].classList.add('sur');W.querySelector('thead').rows[1].cells[td.cellIndex-1].classList.add('sur');
+  $('#matInfo').textContent=`${nomEl(b.dataset.el)} — ${s} : ${c} — ${b.dataset.n===''?'non évalué':D.niveaux[+b.dataset.n].nom}`;
+}
+$('#mPer').onchange=e=>{M.per=e.target.value;renderClasse()};
+$('#mDom').onchange=e=>{M.dom=e.target.value;renderClasse()};
+$('#mUndo').onclick=annuler;
+$('#pal').onclick=ev=>{const b=ev.target.closest('[data-pin]');if(!b)return;const v=b.dataset.pin==='x'?'x':+b.dataset.pin;choisir(PIN===v?null:v)};
+
+/* ajouter une colonne sans quitter le tableau */
+function boiteAjout(on){
+  $('#mAddBox').hidden=!on;$('#mAdd').setAttribute('aria-expanded',on);if(!on)return;
+  $('#aDom').innerHTML=optsDom(M.dom,'Tous les domaines');$('#aQ').value='';$('#aComp').innerHTML=optsComp(M.dom,'','');$('#aErr').textContent='';$('#aQ').focus();
+}
+chercheur($('#aQ'),$('#aDom'),$('#aComp'),$('#aErr'));
+$('#mAdd').onclick=()=>boiteAjout($('#mAddBox').hidden);
+$('#aComp').onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();$('#aOk').click()}};
+$('#aNon').onclick=()=>{boiteAjout(false);$('#mAdd').focus()};
+$('#aOk').onclick=()=>{if($('#aComp').value)return ajouterCol($('#aComp').value);$('#aErr').textContent='Choisissez d\'abord une compétence dans la liste.';$('#aComp').focus()};
+function ajouterCol(k){
+  const x=CAT.find(c=>c.k===k);if(!x)return;
+  if(!M.extra.includes(k))M.extra.push(k);if(M.dom&&x.d!==M.dom)M.dom='';
+  boiteAjout(false);renderClasse();montrerCol(k);
+}
+function montrerCol(k){ // amène la colonne à l'écran et la met en évidence
+  const c=[...W.querySelectorAll('.col')].find(b=>b.dataset.k===k);if(!c)return;
+  c.scrollIntoView({block:'nearest',inline:'center'});c.focus({preventScroll:true});
+  c.parentNode.classList.add('neuve');setTimeout(()=>c.parentNode.classList.remove('neuve'),1500);
+}
+
+/* souris : clic, glisser, titre de colonne */
+function tracer(b){if(TRAIT.vus.has(b))return;TRAIT.vus.add(b);const a=poser(b,nDe(PIN));if(a)TRAIT.ents.push(a)}
+function finTrait(){ // tout le trait = une seule opération annulable
+  const t=TRAIT;if(!t)return;TRAIT=null;const n=t.ents.length;
+  op(t.ents,n>1?(PIN==='x'?`Niveau effacé sur ${n} cases`:`${nomNiv(PIN)} appliqué à ${n} cases`):'');
+}
+W.addEventListener('pointerdown',ev=>{
+  const b=ev.target.closest('.cel');if(!b||PIN==null||ev.button)return;
+  try{b.releasePointerCapture(ev.pointerId)}catch(x){}
+  TRAIT={ents:[],vus:new Set()};tracer(b);info(b);
+});
+W.addEventListener('pointerover',ev=>{const b=ev.target.closest('.cel');if(TRAIT&&b)tracer(b);info(ev.target)});
+addEventListener('pointerup',finTrait);addEventListener('pointercancel',finTrait);
+W.addEventListener('focusin',ev=>{
+  const b=ev.target.closest('.cel');info(ev.target);if(!b)return;
+  const o=W.querySelector('.cel[tabindex="0"]');if(o)o.tabIndex=-1;b.tabIndex=0;FOC={el:b.dataset.el,k:b.dataset.k};
+});
+function colonne(col){ // titre d'une compétence : le niveau choisi pour toute la classe
+  if(PIN==null){const a=$('#mAide');a.textContent='Choisissez d\'abord un niveau ci-dessus (touches 1 à 4), puis cliquez sur le titre de la compétence.';a.classList.remove('attire');void a.offsetWidth;a.classList.add('attire');return}
+  const n=nDe(PIN),cs=[...W.querySelectorAll('.cel')].filter(b=>b.dataset.k===col.dataset.k),ents=cs.map(b=>poser(b,n)).filter(Boolean);
+  const r=ents.filter(a=>a.type==='maj'&&a.avant.n!=null).length;
+  if(!ents.length)return toast(n==null?'Cette colonne est déjà vide.':`Toute la classe a déjà « ${nomNiv(PIN)} » pour cette compétence.`);
+  op(ents,n==null?'Niveau effacé pour '+pl(ents.length,'élève(s)'):`${nomNiv(PIN)} appliqué à ${pl(cs.length,'élève(s)')}`+(r?` (${r} ${r>1?'niveaux remplacés':'niveau remplacé'})`:''));
+  info(col);
+}
+W.addEventListener('click',ev=>{
+  const col=ev.target.closest('.col'),b=ev.target.closest('.cel');
+  if(col)return colonne(col);
+  if(!b)return;
+  if(PIN==null)ouvrirMenu(b);
+  else if(!ev.detail){op([poser(b,nDe(PIN))]);info(b)} // Entrée ou Espace ; à la souris c'est pointerdown qui écrit
+});
+
+/* menu des niveaux d'une case, quand aucun niveau n'est choisi */
+function ouvrirMenu(b){
+  const m=$('#celMenu'),cur=b.dataset.n,it=(v,st,abr,nom,t,on)=>`<button role="menuitemradio" aria-checked="${on}" data-v="${v}"><span class="pastille" style="${st}">${esc(abr)}</span>${esc(nom)}<kbd>${t}</kbd></button>`;
+  MENU=b;m.innerHTML=D.niveaux.map((n,i)=>it(i,fond(n),n.abr,n.nom,i+1,cur===String(i))).join('')+it('x',VIDE,'⌫','Effacer',0,cur==='');
+  m.hidden=false;const r=b.getBoundingClientRect(),h=m.offsetHeight;
+  m.style.top=(r.bottom+h+6>innerHeight?Math.max(4,r.top-h-2):r.bottom+2)+'px';m.style.left=Math.max(4,Math.min(r.left,innerWidth-m.offsetWidth-4))+'px';
+  (m.querySelector('[aria-checked=true]')||m.firstChild).focus();
+}
+function fermerMenu(foc){const m=$('#celMenu'),b=MENU;if(m.hidden)return;m.hidden=true;MENU=null;if(foc&&b&&b.isConnected)b.focus()}
+function menuChoix(v){const b=MENU;fermerMenu(true);op([poser(b,v==='x'?null:+v)]);info(b)}
+$('#celMenu').onclick=ev=>{const b=ev.target.closest('[data-v]');if(b)menuChoix(b.dataset.v)};
+$('#celMenu').onkeydown=ev=>{
+  const k=ev.key,bs=[...$('#celMenu').children],i=bs.indexOf(document.activeElement);ev.stopPropagation();
+  if(k==='ArrowDown'||k==='ArrowUp'){ev.preventDefault();bs[(i+(k==='ArrowDown'?1:bs.length-1))%bs.length].focus()}
+  else if(/^[0-4]$/.test(k)){ev.preventDefault();menuChoix(k==='0'?'x':k-1)}
+  else if(k==='Escape'||k==='Tab'){ev.preventDefault();fermerMenu(true)}
+};
+document.addEventListener('pointerdown',ev=>{if(!ev.target.closest('#celMenu'))fermerMenu()});
+W.addEventListener('scroll',()=>fermerMenu());
+
+/* clavier dans le tableau : 1 à 4 notent et descendent, flèches pour se déplacer */
+W.addEventListener('keydown',ev=>{
+  const b=ev.target.closest('.cel'),k=ev.key;if(!b||ev.ctrlKey||ev.altKey||ev.metaKey)return;
+  const td=b.parentNode,tr=td.parentNode,i=td.cellIndex;
+  const va=(r,c)=>{const x=r&&r.cells[c]&&r.cells[c].firstElementChild;if(x&&x.classList.contains('cel')){x.focus();x.scrollIntoView({block:'nearest',inline:'nearest'})}};
+  const dep={ArrowDown:[tr.nextElementSibling,i],ArrowUp:[tr.previousElementSibling,i],ArrowRight:[tr,i+1],ArrowLeft:[tr,i-1],Home:[tr,1],End:[tr,tr.cells.length-1]}[k];
+  if(dep){ev.preventDefault();va(...dep)}
+  else if(/^[0-4]$/.test(k)||k==='Delete'||k==='Backspace'){
+    ev.preventDefault();op([poser(b,/[1-4]/.test(k)?k-1:null)]);info(b);if(k.length===1)va(tr.nextElementSibling,i);
+  }
+});
+document.addEventListener('keydown',ev=>{
+  const t=ev.target,k=ev.key;
+  if((ev.ctrlKey||ev.metaKey)&&!ev.shiftKey&&!ev.altKey&&k.toLowerCase()==='z'&&!enChamp(t)&&!$('#dNew').open){ev.preventDefault();annuler();return}
+  if(TAB==='lsu'&&ev.altKey&&(k==='ArrowLeft'||k==='ArrowRight')){ev.preventDefault();pas(k==='ArrowLeft'?-1:1);return}
+  if(TAB!=='classe'||ev.ctrlKey||ev.altKey||ev.metaKey||enChamp(t)||$('#dNew').open)return;
+  if(k==='Escape')choisir(null);
+  else if(/^[0-4]$/.test(k)&&!t.closest('.cel')){ev.preventDefault();choisir(k==='0'?'x':k-1)}
+});
+
+/* ================= BILAN LSU ================= */
+const B={el:'',per:D.ui.periode};
+function bilanData(el,per){
+  const lignes=new Map();
+  for(const x of CAT){ // ordre du référentiel
+    const e=dernier(el,x.k,per);if(!e)continue;
+    const lg=ligneLSU(x.d,x.s),key=x.d+'¦'+lg;
+    if(!lignes.has(key))lignes.set(key,{key,d:x.d,lg,items:[]});
+    lignes.get(key).items.push({c:x.c,n:e.n,note:e.note});
+  }
+  const st=D.lsu[el+'|'+per]||{};
+  return [...lignes.values()].map(l=>{
+    const v=l.items.filter(i=>i.n!=null).map(i=>i.n);
+    l.auto=v.length?Math.min(3,Math.round(v.reduce((a,b)=>a+b,0)/v.length)):null;
+    l.fixe=st.pos&&st.pos[l.key]!=null?st.pos[l.key]:null;
+    l.pos=l.fixe!=null?l.fixe:l.auto;
+    l.appr=(st.appr&&st.appr[l.key])||'';
+    return l;
+  });
+}
+function bilanHTML(el,per,edit){
+  const e=D.eleves.find(x=>x.id===el);if(!e)return '';
+  const L=bilanData(el,per),st=D.lsu[el+'|'+per]||{},c=D.classe;
+  let h=`<div class="bilan"><h2>${esc(e.nom)} — bilan périodique</h2>
+  <div class="meta">${esc([c.ecole,c.nom,c.niveaux.join('-'),'Année '+c.annee,D.periodes[per]+(bornes()?' ('+(bornes()[per].debut?'du '+fr(bornes()[per].debut)+' ':'jusqu\'')+'au '+fr(bornes()[per].fin)+')':''),c.ens&&'Enseignant(e) : '+c.ens].filter(Boolean).join(' · '))}</div>`;
+  if(!L.length)h+='<p class="hint">Aucune évaluation saisie pour cet élève sur cette période.</p>';
+  else{
+    h+=`<table class="lsu"><thead><tr><th>Domaines d'enseignement</th><th>Principaux éléments du programme travaillés durant la période</th><th>Acquisitions, progrès et difficultés éventuelles</th>`+
+      LSU.map((t,i)=>`<th class="pos" style="${fond(D.niveaux[i])}" title="${esc(D.niveaux[i].nom)}">${t.replace('Objectifs ','')}</th>`).join('')+'</tr></thead><tbody>';
+    for(const l of L){
+      h+=`<tr data-key="${esc(l.key)}"><td class="dom">${esc(l.d)}${l.lg?`<small>${esc(l.lg)}</small>`:''}</td><td class="el"><ul>`+
+        l.items.map(i=>`<li><i style="background:${i.n!=null?D.niveaux[i.n].coul:'var(--bord3)'}" title="${i.n!=null?esc(D.niveaux[i.n].nom):'non évalué'}"></i><span>${esc(i.c)}</span></li>`).join('')+'</ul></td>'+
+        `<td class="ap">${edit?`<textarea data-appr placeholder="Appréciation…">${esc(l.appr)}</textarea>`:`<div>${esc(l.appr)}</div>`}</td>`+
+        [0,1,2,3].map(i=>{
+          const on=l.pos===i,auto=on&&l.fixe==null,x=on?'✕':'';
+          return `<td class="pos${auto?' auto':''}" data-pos="${i}" style="${on?fond(D.niveaux[i]):''}">`+(edit?`<button aria-pressed="${on}" aria-label="${esc(l.d+(l.lg?', '+l.lg:'')+' : '+LSU[i].toLowerCase()+(on?auto?' (proposé)':' (fixé par vous)':''))}">${x}</button>`:x)+'</td>';
+        }).join('')+'</tr>';
+    }
+    h+='</tbody></table>'+(edit?'<p class="hint">▨ proposé par le calcul · ■ fixé par vous</p>':'');
+  }
+  h+=`<div class="gen"><b>Appréciation générale sur la progression de l'élève</b>${edit?`<textarea data-gen placeholder="Appréciation générale…">${esc(st.gen||'')}</textarea>`:`<div>${esc(st.gen||'')}</div>`}</div>
+  <div class="sign"><div>Signature de l'enseignant(e)</div><div>Signature des parents ou du responsable légal</div></div></div>`;
+  return h;
+}
+function renderLSU(){
+  if(!D.eleves.find(e=>e.id===B.el))B.el=D.eleves[0]?D.eleves[0].id:'';
+  if(B.per>=D.periodes.length)B.per=0;
+  $('#lEl').innerHTML=optsEl(B.el);$('#lPer').innerHTML=optsPer(B.per);majNb();
+  $('#bilan').innerHTML=B.el?bilanHTML(B.el,B.per,true):'<p class="hint">Ajoutez d\'abord vos élèves dans l\'onglet Réglages.</p>';
+}
+function majNb(){ // ✓ devant les élèves dont l'appréciation générale est écrite, et leur nombre
+  const fait=id=>!!((D.lsu[id+'|'+B.per]||{}).gen||'').trim();let n=0;
+  D.eleves.forEach((e,i)=>{const f=fait(e.id),o=$('#lEl').options[i];if(f)n++;if(o)o.textContent=(f?'✓ ':'')+e.nom});
+  $('#lNb').textContent=D.eleves.length?`${n} / ${pl(D.eleves.length,'appréciation(s) générale(s)')}`:'';
+}
+const etat=()=>D.lsu[B.el+'|'+B.per]||(D.lsu[B.el+'|'+B.per]={pos:{},appr:{},gen:''});
+$('#lEl').onchange=e=>{B.el=e.target.value;renderLSU()};
+$('#lPer').onchange=e=>{B.per=+e.target.value;D.ui.periode=B.per;save();renderLSU()};
+function pas(d){const i=D.eleves.findIndex(e=>e.id===B.el);if(i<0)return;B.el=D.eleves[(i+d+D.eleves.length)%D.eleves.length].id;renderLSU()}
+$('#lPrev').onclick=()=>pas(-1);$('#lNext').onclick=()=>pas(1);
+$('#bilan').addEventListener('input',ev=>{
+  const t=ev.target,s=etat();s.appr=s.appr||{};
+  if(t.dataset.appr!=null)s.appr[t.closest('tr').dataset.key]=t.value;else if(t.dataset.gen!=null){s.gen=t.value;majNb()}
+  save();
+});
+$('#bilan').addEventListener('click',ev=>{
+  const td=ev.target.closest('td[data-pos]');if(!td)return;
+  const s=etat(),k=td.closest('tr').dataset.key,i=+td.dataset.pos;s.pos=s.pos||{};
+  op([{type:'pos',cle:B.el+'|'+B.per,k,avant:s.pos[k]}]);
+  if(s.pos[k]===i)delete s.pos[k];else s.pos[k]=i;
+  save();renderLSU();
+  const f=[...document.querySelectorAll('#bilan tr[data-key]')].find(r=>r.dataset.key===k);if(f)f.querySelector(`[data-pos="${i}"] button`).focus();
+});
+function bilanTexte(el,per){
+  const L=bilanData(el,per),st=D.lsu[el+'|'+per]||{};
+  let t=`${nomEl(el)} — ${D.periodes[per]} — ${D.classe.annee}\n`;
+  for(const l of L){
+    t+=`\n${l.d.toUpperCase()}${l.lg?' — '+l.lg:''}\nPositionnement : ${l.pos!=null?LSU[l.pos]:'non évalué'}\nÉléments travaillés : ${l.items.map(i=>i.c).join(' ; ')}\n`;
+    if(l.appr)t+=`Appréciation : ${l.appr}\n`;
+  }
+  if(st.gen)t+=`\nAPPRÉCIATION GÉNÉRALE : ${st.gen}\n`;
+  return t;
+}
+$('#lCopy').onclick=async()=>{
+  if(!B.el)return;const t=bilanTexte(B.el,B.per);
+  try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}
+  const b=$('#lCopy'),o=b.textContent;b.textContent='Copié ✓';setTimeout(()=>b.textContent=o,1500);
+};
+function imprimer(ids){$('#print').innerHTML=ids.map(id=>bilanHTML(id,B.per,false)).join('');window.print()}
+$('#lPrint').onclick=()=>B.el&&imprimer([B.el]);
+$('#lPrintAll').onclick=()=>imprimer(D.eleves.map(e=>e.id));
+
+/* ================= RÉGLAGES ================= */
+function renderReglages(){
+  const c=D.classe;$('#cNom').value=c.nom;$('#cEcole').value=c.ecole;$('#cEns').value=c.ens;$('#cAn').value=c.annee;
+  $('#cNiv').innerHTML=CLASSES.map(n=>`<label><input type="checkbox" value="${n}"${c.niveaux.includes(n)?' checked':''}> ${n}</label>`).join('');
+  $('#cPerType').value=D.periodes.length===5?'5':'3';
+  renderCal();
+  $('#nivs').innerHTML=D.niveaux.map((n,i)=>`<div class="nivrow" data-i="${i}"><input type="color" value="${n.coul}" data-f="coul" aria-label="Couleur"><input type="text" value="${esc(n.nom)}" data-f="nom" aria-label="Nom du niveau"><input type="text" value="${esc(n.abr)}" data-f="abr" maxlength="3" aria-label="Abréviation"><small>Dans le LSU : ${LSU[i]}</small></div>`).join('');
+  $('#nbEl').textContent='('+D.eleves.length+')';
+  $('#elList').innerHTML=D.eleves.map(e=>`<div data-id="${e.id}"><input type="text" value="${esc(e.nom)}" aria-label="Nom de l'élève"><button title="Retirer cet élève" aria-label="Retirer ${esc(e.nom)}">✕</button></div>`).join('')||'<div class="hint" style="padding:8px">Aucun élève pour l\'instant.</div>';
+  $('#pDom').innerHTML=DOMS.map(d=>opt(d,d)).join('');
+  $('#pSousL').innerHTML=[...new Set(CAT.map(x=>x.s))].map(s=>`<option value="${esc(s)}">`).join('');
+  $('#pList').innerHTML=D.perso.map((p,i)=>`<div data-i="${i}"><span style="flex:1;padding:4px"><small class="hint">${esc(p.d)} — ${esc(p.s)}</small><br>${esc(p.c)}</span><button title="Supprimer" aria-label="Supprimer la compétence ${esc(p.c)}">✕</button></div>`).join('')||'<div class="hint" style="padding:8px">Ajoutez ici une compétence qui ne figure pas dans la liste officielle.</div>';
+  infoSauv();
+  const dt=P.maj?new Date(P.maj+'T00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):'inconnue';
+  $('#ref').innerHTML=`<p style="margin:0 0 4px">Programmes en vigueur pour l'année <b>${esc(P.annee||'?')}</b>, vérifiés le <b>${dt}</b>.</p>
+    <p class="hint" style="margin:0">${CAT.filter(x=>x.n&&x.n!=='perso').length} compétences proposées pour ${esc(c.niveaux.join(', ')||'aucun niveau')}. Le fichier <code>programmes.js</code> contient la liste : il suffit de le remplacer pour la mettre à jour, vos évaluations déjà saisies sont conservées.</p>
+    ${(P.notes||[]).length?`<details style="margin-top:6px"><summary>Limites connues de cette liste</summary><ul class="src">${P.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul></details>`:''}
+    <details style="margin-top:6px"><summary>Textes officiels utilisés</summary><ul class="src">${(P.sources||[]).map(s=>`<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.titre)}</a></li>`).join('')}</ul></details>`;
+}
+function renderCal(msg){
+  const c=CAL(),b=bornes();if(document.activeElement!==$('#calZone'))$('#calZone').value=c?c.zone:'';
+  let h=msg?`<p style="margin:0 0 6px;color:var(--danger)" role="alert">${esc(msg)}</p>`:'';
+  if(!c)h+='<span class="hint">Aucun calendrier chargé.</span>';
+  else{
+    h+=`<p style="margin:0 0 4px">Académie de <b>${esc(c.zone)}</b>, année <b>${esc(c.annee)}</b> (relevé le ${fr(c.maj)}).</p>`;
+    if(b)h+='<ul class="src" style="margin:0 0 6px">'+b.map((x,i)=>`<li><b>${esc(D.periodes[i])}</b> : ${x.debut?'du '+fr(x.debut):'de la rentrée'} au ${fr(x.fin)}</li>`).join('')+'</ul><span class="hint">La période est choisie toute seule d\'après la date de l\'évaluation.</span>';
+    else if(c.annee!==D.classe.annee)h+=`<span class="hint">Ce calendrier ne correspond pas à l'année ${esc(D.classe.annee)} : cliquez sur « Mettre à jour ».</span>`;
+    else h+='<span class="hint">Les dates s\'appliquent quand la classe est réglée sur 5 périodes.</span>';
+    h+=`<details style="margin-top:6px"><summary>Vacances</summary><ul class="src">${c.vacances.map(v=>`<li>${esc(v.nom)} : ${v.fin>v.debut?'du '+fr(v.debut)+' à la reprise du '+fr(v.fin):fr(v.debut)}</li>`).join('')}</ul></details>`;
+  }
+  $('#calInfo').innerHTML=h;
+}
+$('#calMaj').onclick=async()=>{
+  const zone=$('#calZone').value.trim().replace(/"/g,''),an=D.classe.annee;if(!zone)return $('#calZone').focus();
+  const u='https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-calendrier-scolaire/records?limit=100&order_by=start_date&where='+encodeURIComponent(`location="${zone}" and annee_scolaire="${an}"`);
+  try{
+    const j=await (await fetch(u)).json(),jour=t=>new Date(t).toLocaleDateString('fr-CA',{timeZone:'Europe/Paris'}),vu=new Set(),vac=[];
+    for(const r of j.results||[]){if(/enseignant/i.test(r.population||'')||vu.has(r.description))continue;vu.add(r.description);vac.push({nom:r.description,debut:jour(r.start_date),fin:jour(r.end_date)})}
+    if(!vac.length)return renderCal(`Aucun calendrier trouvé pour « ${zone} » en ${an}. Vérifiez le nom de l'académie (Réunion, Paris, Lyon, Mayotte…) et l'année scolaire.`);
+    D.cal={zone,annee:an,maj:auj(),vacances:vac};save();renderCal();
+  }catch(e){renderCal('Connexion impossible au site du ministère. Le calendrier enregistré reste utilisé.')}
+};
+function alerte(){
+  const a=$('#alerte'),as=anneeScolaire();let m='';
+  if(!P.maj)m='La liste des compétences (fichier programmes.js) est introuvable : placez-le dans le même dossier que cette page.';
+  else if(P.annee&&P.annee<as)m=`La liste des compétences correspond aux programmes de l'année ${P.annee}. Nous sommes en ${as} : certains programmes ont pu changer à la rentrée, pensez à faire mettre la liste à jour.`;
+  a.hidden=!m;a.textContent=m;
+  $('#classeNom').textContent=[D.classe.nom,D.classe.niveaux.join('-'),D.classe.annee].filter(Boolean).join(' · ');
+}
+const majClasse=()=>{const c=D.classe;c.nom=$('#cNom').value;c.ecole=$('#cEcole').value;c.ens=$('#cEns').value;c.annee=$('#cAn').value;save();alerte()};
+['cNom','cEcole','cEns','cAn'].forEach(i=>$('#'+i).oninput=()=>{majClasse();renderCal()});
+$('#cNiv').onchange=()=>{D.classe.niveaux=[...$('#cNiv').querySelectorAll('input:checked')].map(i=>i.value);save();catalogue();alerte();renderReglages()};
+$('#cPerType').onchange=e=>{
+  const n=+e.target.value;setTimeout(renderCal);
+  if(D.evals.some(x=>x.p>=n)&&!confirm('Des évaluations sont rangées dans les périodes 4 et 5. Elles seront déplacées dans le trimestre 3. Continuer ?')){e.target.value=String(D.periodes.length);return}
+  D.periodes=n===5?[1,2,3,4,5].map(i=>'Période '+i):[1,2,3].map(i=>'Trimestre '+i);
+  D.evals.forEach(x=>{if(x.p>=n)x.p=n-1});if(D.ui.periode>=n)D.ui.periode=n-1;if(+M.per>=n)M.per='';UNDO.length=0;save();
+};
+$('#nivs').oninput=ev=>{const r=ev.target.closest('.nivrow');if(r){D.niveaux[+r.dataset.i][ev.target.dataset.f]=ev.target.value;save()}};
+$('#elBtn').onclick=()=>{
+  const noms=$('#elAdd').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+  for(const n of noms)if(!D.eleves.some(e=>e.nom.toLowerCase()===n.toLowerCase()))D.eleves.push({id:uid(),nom:n});
+  trier();$('#elAdd').value='';save();renderReglages();
+};
+const trier=()=>D.eleves.sort((a,b)=>a.nom.localeCompare(b.nom,'fr'));
+$('#elList').addEventListener('change',ev=>{const r=ev.target.closest('[data-id]');if(r&&ev.target.value.trim()){D.eleves.find(e=>e.id===r.dataset.id).nom=ev.target.value.trim();trier();save();renderReglages()}});
+$('#elList').addEventListener('click',ev=>{
+  if(ev.target.tagName!=='BUTTON')return;const id=ev.target.closest('[data-id]').dataset.id,n=D.evals.filter(e=>e.el===id).length;
+  if(!confirm(`Retirer ${nomEl(id)} de la classe`+(n?` et supprimer ses ${n} évaluation(s)`:'')+' ?'))return;
+  D.eleves=D.eleves.filter(e=>e.id!==id);D.evals=D.evals.filter(e=>e.el!==id);UNDO.length=0;save();renderReglages();
+});
+$('#pAdd').onclick=()=>{
+  const d=$('#pDom').value,s=$('#pSous').value.trim()||'Autre',c=$('#pTxt').value.trim();if(!d||!c)return $('#pTxt').focus();
+  D.perso.push({d,s,c});$('#pTxt').value='';save();catalogue();renderReglages();
+};
+$('#pList').addEventListener('click',ev=>{if(ev.target.tagName==='BUTTON'){D.perso.splice(+ev.target.closest('[data-i]').dataset.i,1);save();catalogue();renderReglages()}});
+function telecharger(nom,txt,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=nom;a.click();URL.revokeObjectURL(a.href)}
+/* date de la dernière copie, dans une clé à part */
+const SV='larissa.suivi.sauvegarde';
+function infoSauv(err){
+  const d=localStorage.getItem(SV),vieux=!d||(Date.now()-new Date(d+'T12:00'))/864e5>14,s=$('#sInfo');
+  s.textContent=err||(d?'Dernière copie de sauvegarde : '+fr(d):'Aucune copie de sauvegarde pour l\'instant.');
+  s.style.color=err||(vieux&&(D.evals.length||D.eleves.length))?'var(--danger)':'';
+}
+$('#sExp').onclick=()=>{telecharger('suivi-competences-'+auj()+'.json',JSON.stringify(D,null,1),'application/json');localStorage.setItem(SV,auj());infoSauv()};
+$('#sImp').onclick=()=>$('#sFile').click();
+$('#sFile').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const d=JSON.parse(await f.text());if(!d.classe||!Array.isArray(d.evals))throw 0;
+    if(confirm('Remplacer les données actuelles par cette sauvegarde ?')){D={...defaut(),...d};UNDO.length=0;M.extra=[];save();catalogue();alerte();renderReglages()}
+  }catch(x){infoSauv('Ce fichier n\'est pas une sauvegarde du suivi des compétences.')}
+  e.target.value='';
+};
+$('#sCsv').onclick=()=>{
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const l=[['Élève','Domaine','Sous-domaine','Compétence','Niveau','Période','Date','Remarque']].concat(
+    D.evals.map(e=>[nomEl(e.el),e.d,e.s,e.c,e.n!=null?D.niveaux[e.n].nom:'',D.periodes[e.p]||'',e.date||'',e.note||'']));
+  telecharger('suivi-competences-'+auj()+'.csv','\ufeff'+l.map(r=>r.map(q).join(';')).join('\r\n'),'text/csv;charset=utf-8');
+};
+
+/* ---------- onglets ---------- */
+const RENDUS={saisie:renderSaisie,classe:renderClasse,lsu:renderLSU,reglages:renderReglages};
+function onglet(t){
+  if(t!==TAB){PIN=null;fermerMenu();boiteAjout(false)}TAB=t;
+  document.querySelectorAll('nav button').forEach(b=>{const on=b.dataset.t===t;b.classList.toggle('on',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
+  history.replaceState(null,'','#'+t); // l'onglet est gardé au rechargement
+  document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===t));
+  catalogue();RENDUS[t]();
+}
+$('#nav').onclick=e=>{if(e.target.dataset.t)onglet(e.target.dataset.t)};
+catalogue();alerte();onglet(RENDUS[location.hash.slice(1)]?location.hash.slice(1):D.eleves.length?'saisie':'reglages');
+</script>
+</body>
+</html>

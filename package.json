@@ -1,0 +1,55 @@
+{
+  "name": "outils-de-classe",
+  "version": "1.0.0",
+  "description": "Cahier de leçons sur lignes Seyès et suivi des compétences pour l'école élémentaire",
+  "author": "ExCiiD",
+  "private": true,
+  "main": "app/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --publish never",
+    "release": "electron-builder --win --publish always"
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.9"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "fr.exciid.outilsdeclasse",
+    "productName": "Outils de classe",
+    "files": [
+      "app/**",
+      "index.html",
+      "cahier.html",
+      "suivi.html",
+      "programmes.js",
+      "calendrier.js",
+      "fonts/marelle.css",
+      "fonts/OFL-LICENSE.txt"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "shortcutName": "Outils de classe",
+      "artifactName": "Outils-de-classe-Installation-${version}.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "ExCiiD",
+        "repo": "outils-de-classe",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "allowScripts": {
+    "electron@33.4.11": true
+  }
+}
