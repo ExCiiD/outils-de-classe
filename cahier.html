@@ -8,7 +8,7 @@
 <style id="pagecss"></style>
 <style>
 :root{
-  --il:2mm; --L:8mm; --fs:5mm; --base:6mm; --mx:32mm; --pad:12.5mm;
+  --il:2mm; --L:8mm; --fs:5mm; --base:6mm; --mx:32mm; --pad:8.5mm; --top:24.5mm;
   --bleu:#1b3fae; --rouge:#d3222a; --vert:#14803a; --noir:#1c1c1c;
   --ligne:#8d9be0; --fine:#cfd6f5;
   --ui:#f4f1ea; --bord:#ddd6c8; --encre:#2b2a33; --accent:#3a4fb8;
@@ -91,22 +91,24 @@ body.replie #side{visibility:hidden;overflow:hidden;border:0}
 /* ---------- la feuille Seyès ---------- */
 :root{--ruling:
     linear-gradient(var(--rouge),var(--rouge)),
+    linear-gradient(to right, var(--ligne) 0, var(--ligne) .25mm, transparent .25mm),
+    linear-gradient(#fff,#fff),
     linear-gradient(to bottom,
       var(--ligne) 0, var(--ligne) .3mm, transparent .3mm,
       transparent var(--il), var(--fine) var(--il), var(--fine) calc(var(--il) + .2mm), transparent calc(var(--il) + .2mm),
       transparent calc(var(--il)*2), var(--fine) calc(var(--il)*2), var(--fine) calc(var(--il)*2 + .2mm), transparent calc(var(--il)*2 + .2mm),
-      transparent calc(var(--il)*3), var(--fine) calc(var(--il)*3), var(--fine) calc(var(--il)*3 + .2mm), transparent calc(var(--il)*3 + .2mm)),
-    linear-gradient(to right, var(--ligne) 0, var(--ligne) .25mm, transparent .25mm)}
+      transparent calc(var(--il)*3), var(--fine) calc(var(--il)*3), var(--fine) calc(var(--il)*3 + .2mm), transparent calc(var(--il)*3 + .2mm))}
+/* En haut de la feuille, comme sur un cahier : pas de lignes horizontales, seules les verticales montent jusqu'au bord. */
 /* À l'écran : une ou deux feuilles lignées côte à côte, et par-dessus le texte coulé en colonnes (une colonne = une page).
    À l'impression : une seule colonne, la réglure est portée par le texte et répétée à chaque page. */
 .stage{position:relative;display:flex;width:max-content;margin:0 auto;perspective:2600px}
 .sheet{flex:none;width:210mm;height:297mm;background-color:#fff;box-shadow:0 2px 14px rgba(60,50,30,.18);
-  background-image:var(--ruling);background-size:.4mm 100%, 100% var(--L), var(--L) 100%;
-  background-position:var(--mx) 0, 0 calc(var(--pad) + var(--base)), 0 0;background-repeat:no-repeat, repeat, repeat}
-.sheet.nomarge{background-size:0 0, 100% var(--L), var(--L) 100%}
+  background-image:var(--ruling);background-size:.4mm 100%, var(--L) 100%, 100% calc(var(--top) + var(--base) - var(--L)), 100% var(--L);
+  background-position:var(--mx) 0, 0 0, 0 0, 0 calc(var(--top) + var(--base));background-repeat:no-repeat, repeat, no-repeat, repeat}
+.sheet.nomarge{background-size:0 0, var(--L) 100%, 100% calc(var(--top) + var(--base) - var(--L)), 100% var(--L)}
 #sheet2{display:none;box-shadow:inset 10px 0 12px -10px rgba(60,50,30,.35),0 2px 14px rgba(60,50,30,.18)}
 body.double #sheet2,body.double .leaf .sheet+.sheet{display:block}
-.win{position:absolute;left:0;right:0;top:var(--pad);height:calc(var(--L)*var(--nl,35));overflow-x:clip;clip-path:inset(-.3mm 0 -2.3mm 0)}
+.win{position:absolute;left:0;right:0;top:var(--top);height:calc(var(--L)*var(--nl,35));overflow-x:clip;clip-path:inset(-.3mm 0 -2.3mm 0)}
 .leaf{position:absolute;inset:0;margin:0;perspective:none;z-index:3;transform-origin:left center;backface-visibility:hidden;pointer-events:none}
 .page{
   --pl:calc(var(--mx) + 2.5mm);
@@ -132,6 +134,20 @@ body.double #sheet2,body.double .leaf .sheet+.sheet{display:block}
 .page .cadre{position:relative}
 .page .cadre::after{content:"";position:absolute;pointer-events:none;left:-1.2mm;right:-1.2mm;
   top:calc(var(--base) - 3.45*var(--il));bottom:calc(var(--L) - var(--base) - 2.45*var(--il));border:.45mm solid var(--cc,var(--rouge))}
+/* maths : fraction dans la ligne, opération posée avec un chiffre par carreau */
+.page .frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;font-size:.68em;line-height:1.05;margin:0 .2em;cursor:pointer}
+.page .frac>span{padding:0 .25em}
+.page .frac>span:first-child{border-bottom:.3mm solid currentColor}
+.page .pose{display:grid;grid-template-columns:repeat(var(--n),var(--L));width:max-content;margin-left:calc(var(--L) - 2.5mm);break-inside:avoid;cursor:pointer}
+.page .pose span{height:var(--L);text-align:center}
+.page .pose span{--t:linear-gradient(currentColor,currentColor);background-repeat:no-repeat} /* traits dessinés en fond : ils s'impriment fidèlement */
+.page .pose .b{background-image:var(--t);background-size:100% .4mm;background-position:left bottom}
+.page .pose .g{background-image:var(--t);background-size:.4mm 100%;background-position:left top}
+.page .pose .b.g{background-image:var(--t),var(--t);background-size:100% .4mm,.4mm 100%;background-position:left bottom,left top}
+#sig{position:relative}
+#sig summary{list-style:none;cursor:pointer}#sig summary::-webkit-details-marker{display:none}
+#sig .pan{position:absolute;top:34px;left:0;z-index:6;background:var(--carte);border:1px solid var(--bord3);border-radius:8px;padding:8px;display:grid;grid-template-columns:repeat(6,32px);gap:4px;box-shadow:0 6px 24px rgba(0,0,0,.2)}
+#sig .pan button{min-width:32px;padding:0;font-size:16px}
 /* images posées sur la feuille et traits de pinceau : un calque par-dessus le texte, placé en millimètres */
 #calque{position:absolute;inset:0;overflow:clip;pointer-events:none}
 #objs{position:absolute;left:0;top:0}
@@ -193,12 +209,12 @@ body.gomme #toile{cursor:cell}
   .ob.img.sel{outline:none}
   svg.ob path,.ob img{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .win{position:static;height:auto;overflow:visible;clip-path:none}
-  .page{transform:none!important;width:210mm;height:auto;column-count:auto;padding:var(--pad) 8mm var(--pad) var(--pl);
+  .page{transform:none!important;width:210mm;height:auto;column-count:auto;padding:var(--top) 8mm var(--pad) var(--pl);
     -webkit-box-decoration-break:clone;box-decoration-break:clone;orphans:1;widows:1;
-    min-height:calc((var(--L)*var(--nl,35) + 2*var(--pad))*var(--np,1) - 1mm);
-    background-image:var(--ruling);background-size:.4mm 100%, 100% var(--L), var(--L) 100%;
-    background-position:var(--mx) 0, 0 calc(var(--pad) + var(--base)), 0 0;background-repeat:no-repeat, repeat, repeat}
-  .page.nomarge{background-size:0 0, 100% var(--L), var(--L) 100%}
+    min-height:calc((var(--L)*var(--nl,33) + var(--top) + var(--pad))*var(--np,1) - 1mm);
+    background-image:var(--ruling);background-size:.4mm 100%, var(--L) 100%, 100% calc(var(--top) + var(--base) - var(--L)), 100% var(--L);
+    background-position:var(--mx) 0, 0 0, 0 0, 0 calc(var(--top) + var(--base));background-repeat:no-repeat, repeat, no-repeat, repeat}
+  .page.nomarge{background-size:0 0, var(--L) 100%, 100% calc(var(--top) + var(--base) - var(--L)), 100% var(--L)}
   .page .pb{margin-top:0!important;break-before:page}
   body.sansreglure .page{background-image:none}
 }
@@ -247,6 +263,11 @@ body.gomme #toile{cursor:cell}
       <button class="tb" data-cmd="justifyCenter" title="Centrer" aria-label="Centrer">↔</button>
       <button class="tb" data-cmd="insertUnorderedList" title="Liste à tirets">– liste</button>
       <button class="tb" id="pb" title="Commencer une nouvelle page à l'impression">Saut de page</button>
+    </div>
+    <div class="grp"><span>Maths</span>
+      <details id="sig"><summary class="tb" title="Insérer un signe mathématique">Signes ▾</summary><div class="pan" id="sigPan"></div></details>
+      <button class="tb" id="frac" title="Insérer une fraction (double-clic sur une fraction pour la modifier)">Fraction</button>
+      <button class="tb" id="pose" title="Poser une addition, une soustraction, une multiplication ou une division, un chiffre par carreau">Opération posée</button>
     </div>
     <div class="grp"><span>Dessin</span>
       <button class="tb" id="pinc" aria-pressed="false" title="Écrire ou dessiner à main levée sur la feuille (Échap pour arrêter)">Pinceau</button>
@@ -422,10 +443,10 @@ async function reglure(){
   const A=(m.fontBoundingBoxAscent||900)/1000, Dc=(m.fontBoundingBoxDescent||300)/1000;
   const fs=il/xr;
   const nsq=Math.max(2,Math.round(32/L));
-  const nl=Math.floor(283/L), pad=(297-nl*L)/2;
+  const HAUT=2, nl=Math.floor(283/L)-HAUT, pad=(297-(nl+HAUT)*L)/2; // marge du haut : deux lignes laissées blanches, comme sur un cahier
   NL=nl;
   R.setProperty('--il',il+'mm');R.setProperty('--L',L+'mm');R.setProperty('--fs',fs+'mm');
-  R.setProperty('--mx',nsq*L+'mm');R.setProperty('--nl',nl);R.setProperty('--pad',pad+'mm');
+  R.setProperty('--mx',nsq*L+'mm');R.setProperty('--nl',nl);R.setProperty('--pad',pad+'mm');R.setProperty('--top',pad+HAUT*L+'mm');
   R.setProperty('--font',`"${cur.font}"`);
   // bande de surlignage : de 1,45 interligne au-dessus de la ligne à 0,45 en dessous
   R.setProperty('--h1',(A*fs-1.45*il)/((A+Dc)*fs)*100+'%');R.setProperty('--h2',(A*fs+.45*il)/((A+Dc)*fs)*100+'%');
@@ -621,6 +642,77 @@ $('#il').onchange=e=>{cur.il=+e.target.value;save();reglure()};
 $('#marge').onchange=e=>{cur.marge=e.target.checked;save();reglure()};
 $('#regl').onchange=e=>document.body.classList.toggle('sansreglure',!e.target.checked);
 $('#print').onclick=()=>window.print();
+
+/* ---------- maths ---------- */
+for(const s of '+ − × ÷ = ≠ < > ≤ ≥ ≈ % € ° ½ ¼ ¾ ⅓ π √ ² ³ ∈ ∉'.split(' ')){
+  const b=document.createElement('button');b.className='tb';b.textContent=s;b.onclick=()=>{cmd('insertText',s)};$('#sigPan').appendChild(b);
+}
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#sig'))$('#sig').open=false});
+const fracHTML=(a,b)=>`<span class="frac" contenteditable="false" data-expr="${esc(a+'/'+b)}"><span>${esc(a)}</span><span>${esc(b)}</span></span>`;
+async function demanderFraction(ancien){
+  const v=await ask('Fraction : numérateur / dénominateur (exemple : 3/4)',ancien||'');if(!v)return null;
+  const m=v.split('/');if(m.length!==2||!m[0].trim()||!m[1].trim()){alert('Écrivez la fraction sous la forme 3/4.');return null}
+  return fracHTML(m[0].trim(),m[1].trim());
+}
+$('#frac').onclick=async()=>{const r=plage();const h=await demanderFraction();if(!h)return;page.focus();if(r){const s=getSelection();s.removeAllRanges();s.addRange(r)}cmd('insertHTML',h+'&nbsp;')};
+/* Opération posée : renvoie le HTML d'un bloc, ou null si le texte n'est pas compris.
+   « 345 + 78 » calcule le résultat ; « 345 + 78 = ? » laisse la place du résultat vide (pour un exercice). */
+function poserHTML(texte){
+  const m=texte.replace(/\s+/g,'').match(/^(\d+(?:,\d+)?)([+\-−x×*:÷\/])(\d+(?:,\d+)?)(=\??)?$/i);if(!m)return null;
+  const op={'-':'−','−':'−','+':'+','x':'×','X':'×','*':'×','×':'×',':':'÷','/':'÷','÷':'÷'}[m[2]],vide=!!m[4];
+  let A=m[1],B=m[3];const lignes=[]; // une ligne = tableau de cases {t, c}
+  const nb=s=>+s.replace(',','.'),blanc=s=>s.replace(/[^,]/g,' ');
+  const ligne=(signe,s,n,c='')=>[{t:signe,c},...s.padStart(n,' ').split('').map(t=>({t,c}))];
+  if(op==='+'||op==='−'){
+    const d=Math.max((A.split(',')[1]||'').length,(B.split(',')[1]||'').length);
+    const fmt=s=>d?(s.includes(',')?s:s+',').padEnd(s.split(',')[0].length+1+d,'0'):s;A=fmt(A);B=fmt(B);
+    const v=op==='+'?nb(A)+nb(B):nb(A)-nb(B);if(v<0)return null;
+    const R=v.toFixed(d).replace('.',','),n=Math.max(A.length,B.length,R.length);
+    lignes.push(ligne('',A,n),ligne(op,B,n,'b'),ligne('',vide?blanc(R):R,n));
+  }else if(op==='×'){
+    if(/,/.test(A+B))return null;
+    const R=String(BigInt(A)*BigInt(B)),n=Math.max(R.length,A.length,B.length);
+    lignes.push(ligne('',A,n),ligne(op,B,n,'b'));
+    if(B.length>1){
+      [...B].reverse().forEach((c,i)=>{const P=String(BigInt(A)*BigInt(c))+'0'.repeat(i);lignes.push(ligne(i?'+':'',vide?' ':P,n,i===B.length-1?'b':''))});
+    }
+    lignes.push(ligne('',vide?' ':R,n));
+  }else{ // division : dividende et restes à gauche, diviseur et quotient à droite (la « potence »)
+    if(/,/.test(A+B)||+B===0)return null;
+    const b=BigInt(B),Q=String(BigInt(A)/b),g=A.length+1,dr=Math.max(B.length,Q.length);
+    const droite=(s,c)=>s.padEnd(dr,' ').split('').map((t,i)=>({t,c:(i?'':'g ')+c}));
+    const gauche=(s,fin,c='')=>{const l=Array.from({length:g},()=>({t:'',c:''}));[...s].forEach((t,i)=>{const k=fin-s.length+1+i;if(k>=0)l[k]={t,c}});return l};
+    const rangs=[[...gauche(A,g-1),...droite(B,'b')]];let reste=0n,commence=false;const etapes=[];
+    [...A].forEach((ch,i)=>{
+      reste=reste*10n+BigInt(ch);const q=reste/b;
+      if(q>0n||commence||i===A.length-1){commence=true;const prod=q*b;etapes.push(['−'+prod,i+1,'b']);reste-=prod;etapes.push([String(reste)+(A[i+1]||''),i+1+(A[i+1]?1:0),''])}
+    });
+    if(!vide)etapes.forEach(([s,fin,c])=>rangs.push([...gauche(s,fin,c),...droite('','')]));
+    if(rangs.length<2)rangs.push([...gauche('',0),...droite('','')]);
+    rangs[1].splice(g,dr,...droite(vide?'':Q,''));
+    lignes.push(...rangs);
+  }
+  const n=lignes[0].length;
+  return `<div class="pose" contenteditable="false" data-expr="${esc(texte)}" style="--n:${n}">`+lignes.map(l=>l.map(c=>`<span${c.c?` class="${c.c.trim()}"`:''}>${esc(c.t)}</span>`).join('')).join('')+'</div>';
+}
+async function demanderOperation(ancien){
+  const v=await ask('Opération à poser — exemples : 345 + 78, 52 × 14, 96 : 4. Ajoutez « = ? » pour laisser le résultat vide.',ancien||'');if(!v)return null;
+  const h=poserHTML(v);if(!h)alert('Opération non comprise. Écrivez deux nombres séparés par +, −, × ou : (exemple : 345 + 78).');
+  return h;
+}
+$('#pose').onclick=async()=>{
+  const r=plage(),bloc=r&&(r.startContainer.nodeType===1?r.startContainer:r.startContainer.parentNode).closest('p,h1,h2,li,ul,.pose');
+  const h=await demanderOperation();if(!h)return;avant();
+  const t=document.createElement('template');t.innerHTML=h+'<p><br></p>';const suite=t.content.lastChild;
+  const ancre=bloc&&page.contains(bloc)&&bloc!==page?(bloc.closest('ul')||bloc):page.lastElementChild;
+  ancre?ancre.after(t.content):page.appendChild(t.content);
+  const n=document.createRange();n.setStart(suite,0);n.collapse(true);const s=getSelection();s.removeAllRanges();s.addRange(n);page.focus({preventScroll:true});change();
+};
+page.addEventListener('dblclick',async e=>{ // double-clic sur une fraction ou une opération : la modifier
+  const x=e.target.closest('.frac,.pose');if(!x)return;e.preventDefault();
+  const h=x.classList.contains('frac')?await demanderFraction(x.dataset.expr):await demanderOperation(x.dataset.expr);if(!h)return;
+  avant();const t=document.createElement('template');t.innerHTML=h;x.replaceWith(t.content);change();
+});
 
 /* ---------- images et pinceau ---------- */
 /* Les images sont rangées dans une petite base du navigateur (trop lourdes pour le stockage simple) ; la leçon ne garde que

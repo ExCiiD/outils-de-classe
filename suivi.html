@@ -207,7 +207,7 @@ dialog label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var
         <label>Période<select id="qPer"></select></label>
         <label>Date<input type="date" id="qDate"></label>
         <label>Domaine<select id="qDom"></select></label>
-        <div class="champ big"><span class="tete"><label for="qComp" style="display:inline">Compétence</label><button class="lien" id="qNew" type="button" title="Ajouter une compétence qui n'est pas dans la liste">＋ Nouvelle compétence</button></span>
+        <div class="champ big"><span class="tete"><label for="qComp" style="display:inline">Compétence</label><button class="lien" id="qNew" type="button" title="Ajouter une compétence qui n'est pas dans la liste">＋ Nouvelle compétence</button><button class="lien" id="qMod" type="button" style="margin-left:10px" title="Changer le texte de la compétence choisie dans la liste">✎ Modifier</button></span>
           <span class="duo"><input type="search" id="qQ" aria-label="Chercher une compétence" placeholder="Chercher : verbe, addition…" autocomplete="off"><select id="qComp"></select></span>
           <span class="err" id="qErr" role="alert"></span></div>
         <label>Élève<select id="qEl"></select></label>
@@ -239,7 +239,7 @@ dialog label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var
     <div class="card" id="mAddBox" hidden>
       <div class="ligne">
         <label>Domaine<select id="aDom"></select></label>
-        <div class="champ big"><span class="tete"><label for="aComp" style="display:inline">Compétence à ajouter au tableau</label><button class="lien" id="aNew" type="button" title="Ajouter une compétence qui n'est pas dans la liste">＋ Nouvelle compétence</button></span>
+        <div class="champ big"><span class="tete"><label for="aComp" style="display:inline">Compétence à ajouter au tableau</label><button class="lien" id="aNew" type="button" title="Ajouter une compétence qui n'est pas dans la liste">＋ Nouvelle compétence</button><button class="lien" id="aMod" type="button" style="margin-left:10px" title="Changer le texte de la compétence choisie dans la liste">✎ Modifier</button></span>
           <span class="duo"><input type="search" id="aQ" aria-label="Chercher une compétence" placeholder="Chercher : verbe, addition…" autocomplete="off"><select id="aComp"></select></span>
           <span class="err" id="aErr" role="alert"></span></div>
         <button class="btn pri" id="aOk">Ajouter au tableau</button>
@@ -343,6 +343,13 @@ dialog label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var
   <label>Compétence<input type="text" id="nTxt" maxlength="160" autocomplete="off" placeholder="ex. Reconnaître le verbe dans une phrase"></label>
   <div class="ligne" style="justify-content:flex-end"><button class="btn" value="non">Annuler</button><button class="btn pri" value="ok">Ajouter</button></div>
 </form></dialog>
+<dialog id="dMod" aria-labelledby="dModT"><form method="dialog">
+  <h2 id="dModT">Modifier la compétence</h2>
+  <p class="hint" id="mOrig" style="margin:0 0 10px"></p>
+  <label>Texte de la compétence<input type="text" id="mTxt" maxlength="160" autocomplete="off"></label>
+  <p class="hint" style="margin:0 0 12px">Les évaluations déjà saisies et les bilans prennent le nouveau texte.</p>
+  <div class="ligne" style="justify-content:flex-end"><button class="btn" value="officiel" id="mOff">Remettre le texte officiel</button><button class="btn" value="non">Annuler</button><button class="btn pri" value="ok">Enregistrer</button></div>
+</form></dialog>
 <div id="celMenu" role="menu" aria-label="Niveau de la case" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="print"></div>
@@ -394,8 +401,9 @@ window.addEventListener('beforeunload',()=>{clearTimeout(tS);localStorage.setIte
 let CAT=[],DOMS=[];
 function catalogue(){
   const vu=new Set();CAT=[];
-  const add=(d,s,c,n,ref)=>{const k=d+'¦'+s+'¦'+c;if(vu.has(k))return;vu.add(k);CAT.push({d,s,c,n,ref,k})};
-  for(const n of D.classe.niveaux)for(const b of (P.niveaux[n]||[]))for(const c of b.items)add(b.domaine,b.sous,c,n,b.ref);
+  const R=D.renoms||{}; // textes officiels reformulés par l'enseignante : clé officielle -> nouveau texte
+  const add=(d,s,c,n,ref,o)=>{const k=d+'¦'+s+'¦'+c;if(vu.has(k))return;vu.add(k);CAT.push({d,s,c,n,ref,k,o})};
+  for(const n of D.classe.niveaux)for(const b of (P.niveaux[n]||[]))for(const c of b.items){const o=b.domaine+'¦'+b.sous+'¦'+c;add(b.domaine,b.sous,R[o]||c,n,b.ref,o)}
   for(const p of D.perso)add(p.d,p.s,p.c,'perso','');
 
   for(const e of D.evals)add(e.d,e.s,e.c,'',''); // compétences déjà utilisées (ancien référentiel, autre niveau)
@@ -547,6 +555,31 @@ function nouvelleComp(dest,dom){
   sous();$('#nDom').onchange=sous;$('#nSous').value='';$('#nTxt').value='';$('#dNew').returnValue='';$('#dNew').showModal();$('#nSous').focus();
 }
 $('#qNew').onclick=()=>nouvelleComp('q',$('#qDom').value);
+/* modifier le texte d'une compétence (officielle ou personnelle) */
+let MOD=null;
+function modifierComp(dest){
+  const sel=$('#'+dest+'Comp'),x=CAT.find(c=>c.k===sel.value);
+  if(!x){sel.focus();return alert('Choisissez d\'abord dans la liste la compétence à modifier.')}
+  MOD={x,dest};const officiel=x.o?x.o.split('¦')[2]:'';
+  $('#mOrig').textContent=x.d+' — '+x.s+(officiel&&officiel!==x.c?' · texte officiel : '+officiel:'');
+  $('#mOff').hidden=!officiel||officiel===x.c;$('#mTxt').value=x.c;$('#dMod').returnValue='';$('#dMod').showModal();$('#mTxt').select();
+}
+$('#qMod').onclick=()=>modifierComp('q');$('#aMod').onclick=()=>modifierComp('a');
+$('#dMod').addEventListener('close',()=>{
+  const r=$('#dMod').returnValue;if(!MOD||(r!=='ok'&&r!=='officiel'))return;
+  const {x,dest}=MOD,officiel=x.o?x.o.split('¦')[2]:'',c=r==='officiel'?officiel:$('#mTxt').value.trim();
+  if(!c||c===x.c)return;
+  if(CAT.some(y=>y.d===x.d&&y.s===x.s&&y.c===c))return alert('Une compétence porte déjà ce texte dans ce sous-domaine.');
+  D.renoms=D.renoms||{};
+  if(x.o){if(c===officiel)delete D.renoms[x.o];else D.renoms[x.o]=c}
+  for(const p of D.perso)if(p.d===x.d&&p.s===x.s&&p.c===x.c)p.c=c;
+  for(const e of D.evals)if(e.d===x.d&&e.s===x.s&&e.c===x.c)e.c=c;
+  const k=x.d+'¦'+x.s+'¦'+c;
+  if(typeof M!=='undefined'&&M.extra)M.extra=M.extra.map(y=>y===x.k?k:y);
+  save();catalogue();
+  if(dest==='q'){$('#qQ').value='';$('#qComp').innerHTML=optsComp($('#qDom').value,k);renderGrid()}
+  else{$('#aQ').value='';$('#aComp').innerHTML=optsComp($('#aDom').value,k);renderClasse()}
+});
 $('#aNew').onclick=()=>nouvelleComp('a',$('#aDom').value);
 $('#dNew').addEventListener('close',()=>{
   const d=$('#nDom').value,s=$('#nSous').value.trim()||'Autre',c=$('#nTxt').value.trim(),k=d+'¦'+s+'¦'+c;
